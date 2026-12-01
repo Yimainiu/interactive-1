@@ -75,7 +75,7 @@ const CEIL = 3.6;
 // mullions on a 1.99 m grid; shade bottoms of the four bays in the studio, left to right
 const WIN = { sill: 1.0, head: 3.3, bay: 1.9875, first: -3.85, shades: [1.45, 1.25, 1.3, 2.85] };
 const BOARD = { bottom: 1.0, top: 2.05, rail: 2.1 };
-const GRID = 2.5; // steel grid the cord reels hang from
+const GRID = 2.5; // the steel grid under the ceiling (the pendant lamp hangs from it)
 const TOP = 0.91; // bench tops
 const LAMP = [-2.38, 1.79, 1.23]; // the pendant lamp's shade
 // round concrete columns (r 0.17) with a squared white pier on their -z side
@@ -212,19 +212,6 @@ function officeChair(parent, x, z) {
   box(g, 0.48, 0.07, 0.46, C.black, 0, 0.46, 0);
   box(g, 0.44, 0.5, 0.06, C.black, 0, 0.6, -0.22);
   return g;
-}
-
-// yellow retractable cord reel hanging from the steel grid, cable dropping down
-function cordReel(x, y, z, turn, dropTo) {
-  const g = place(layers.hanging, x, z, turn, y);
-  const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 12), mat(C.yellow));
-  reel.rotation.z = Math.PI / 2;
-  g.add(reel);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.09, 8), mat(C.black));
-  hub.rotation.z = Math.PI / 2;
-  g.add(hub);
-  bar(g, [0, 0.1, 0], [0, GRID - y, 0], 0.02, C.black);
-  bar(g, [0, -0.09, 0.03], [0.06, dropTo - y, 0.15], 0.014, C.black);
 }
 
 // white ribbed pendant lamp, about 15 cm across; y is the bottom of the shade
@@ -775,10 +762,6 @@ function buildFurniture() {
 }
 
 function buildHanging() {
-  // yellow cord reels on the 2.5 m grid, measured centres
-  for (const [x, y, z, drop] of [[0.17, 2.3, 1.4, 1.3], [2.7, 2.3, 2.8, 1.2], [2.6, 2.3, 4.47, 1.25], [2.75, 2.3, 4.45, 1.3], [-2.35, 2.29, 4.29, 1.3], [-0.2, 2.3, 3.6, 1.25]]) {
-    cordReel(x, y, z, 90, drop);
-  }
   // triangulated centre of the shade: (-2.38, 1.79, 1.23)
   parts.lamp = pendantLamp(LAMP[0], 1.7, LAMP[2]);
   touch("lamp", LAMP[0] - 0.14, LAMP[0] + 0.14, 1.62, 1.95, LAMP[2] - 0.14, LAMP[2] + 0.14);
@@ -1037,7 +1020,7 @@ export default {
     { key: "furniture", label: "Furniture" },
     { key: "cardboard", label: "Cardboard" },
     { key: "boards", label: "Boards" },
-    { key: "hanging", label: "Cords & lamps" },
+    { key: "hanging", label: "Lamp & sign" },
     { key: "ceiling", label: "Ceiling" },
     { key: "people", label: "People" },
   ],

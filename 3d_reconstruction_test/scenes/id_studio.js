@@ -14,7 +14,6 @@ import {
   batch,
   facetedGround,
   makeLayers,
-  standingPerson,
 } from "./lowpoly.js";
 
 /* ------------------------------------------------------------------
@@ -463,7 +462,6 @@ function buildAisle() {
   layers.boards.add(names);
   posters(layers.boards, "x", -3.42, 1, -3.25, -2.15, 1.0, 1.75, 12, ["#3a4150"], [0.12, 0.02]);
   for (const zz of [-2.15, -3.25]) box(layers.boards, 0.55, 0.04, 0.04, C.frame, -3.42, 0.02, zz);
-  standingPerson(layers.people, -15.3, -0.25, 90, "#3a3640", "#2c2f38");
 }
 
 // ceiling: timber deck and joists, a beam, the steel grid, a skylight over the spine
@@ -1022,7 +1020,6 @@ export default {
     { key: "boards", label: "Boards" },
     { key: "hanging", label: "Lamp & sign" },
     { key: "ceiling", label: "Ceiling" },
-    { key: "people", label: "People" },
   ],
   // photo views use the camera poses solved for those photos
   views: {

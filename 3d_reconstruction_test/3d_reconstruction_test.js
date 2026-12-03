@@ -55,6 +55,7 @@ const modeButtons = document.querySelectorAll("#modes button");
 const styleBox = document.querySelector("#styles");
 const viewBox = document.querySelector("#views");
 const poemBox = document.querySelector("#poem");
+document.querySelector("#info h1").textContent = POEM.title; // the poem's name, from poem.js
 const layerBox = document.querySelector("#layers");
 const hint = document.querySelector("#hint");
 const caption = document.querySelector("#caption");
@@ -349,15 +350,15 @@ const SLATE_OUT = 1100;
 let crossing = false;
 
 // the white card with a scene's number, name and line, over its photo; resolves when
-// the card has faded in and held. `instant` puts it up at once (page load: no flash)
-async function showCard(key, instant = false, hold = SLATE_HOLD) {
+// the card has faded in and held
+async function showCard(key) {
   const def = SCENES[key];
   slate.querySelector(".slate-number").textContent = def.card.number;
   slate.querySelector(".slate-title").textContent = def.card.title;
   slate.querySelector(".slate-line").textContent = def.card.line || "";
   const bg = slate.querySelector(".slate-photo");
   bg.style.backgroundImage = "";
-  slate.classList.toggle("instant", instant);
+  slate.classList.remove("instant");
   slate.hidden = false;
   // the scene's opening photo, washed out behind the type; wait for it so it fades in with the card
   const src = def.views[def.intro].photo?.src;
@@ -373,7 +374,7 @@ async function showCard(key, instant = false, hold = SLATE_HOLD) {
   }
   slate.getBoundingClientRect(); // start the transitions from their hidden state
   slate.classList.add("show");
-  await wait((instant ? 0 : SLATE_IN) + hold);
+  await wait(SLATE_IN + SLATE_HOLD);
 }
 
 // open on the scene behind the card and fade the card away
@@ -504,64 +505,6 @@ function sceneEvent(e) {
   // on to another scene, by way of its title card (moving in toward a point first, if it names one)
   if (e.to && e.toward) goInto(e.to, new THREE.Vector3(...e.toward));
   else if (e.to) crossTo(e.to);
-}
-
-// ---------- page load: the project's name, then scene 1's card, then a click ----------
-
-const PROJECT = { title: POEM.title, line: POEM.subtitle };
-const CARD_SWAP = 2000; // the type fading and the rules drawing back in, per the CSS
-
-// waits on the card for a click or Enter / space
-function clickToEnter() {
-  const prompt = slate.querySelector(".slate-enter");
-  prompt.hidden = false;
-  slate.classList.add("waiting");
-  return new Promise((done) => {
-    const go = (e) => {
-      if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
-      slate.removeEventListener("click", go);
-      window.removeEventListener("keydown", go);
-      slate.classList.remove("waiting");
-      prompt.hidden = true;
-      done();
-    };
-    slate.addEventListener("click", go);
-    window.addEventListener("keydown", go);
-  });
-}
-
-async function openingCard(key) {
-  crossing = true;
-  // the project's name on the white screen
-  slate.classList.add("project");
-  slate.querySelector(".slate-number").textContent = "";
-  slate.querySelector(".slate-title").textContent = PROJECT.title;
-  // the subtitle in two lines, split at its dash
-  const line = slate.querySelector(".slate-line");
-  line.replaceChildren(
-    ...PROJECT.line.split(" — ").map((part) => {
-      const span = document.createElement("span");
-      span.textContent = part;
-      return span;
-    }),
-  );
-  slate.hidden = false;
-  // it is simply there when the page opens: nothing fades or spreads in ("still" switches that off)
-  slate.classList.add("instant", "show", "still");
-  slate.getBoundingClientRect();
-  slate.classList.remove("still");
-  // held until a click, like a scene's card
-  await clickToEnter();
-  unlockSound();
-  // its type fades away while the white card stays up ("instant" keeps it opaque)
-  slate.classList.remove("show");
-  await wait(CARD_SWAP);
-  slate.classList.remove("project");
-  // the first scene's card, held until a click
-  await showCard(key, true, 0);
-  await clickToEnter();
-  await hideCard(key);
-  crossing = false;
 }
 
 // ---------- leaving: wireframe, the scene falls away, a goodbye card ----------
@@ -701,8 +644,8 @@ resize();
 // sound can only start after a click or key press
 for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, unlockSound);
 
-// the page opens on the project's name, then scene 1's title card, then the scene. A link can pick a scene,
-// e.g. #studio, or go straight to one view of it, e.g. #studio/aisle
+// the page opens straight onto scene 1: the white screen it loads on fades away to the scene.
+// A link can pick a scene, e.g. #studio, or go straight to one view of it, e.g. #studio/aisle
 const [startScene, startView] = location.hash.slice(1).split("/");
 if (SCENES[startScene] && SCENES[startScene].views[startView]) {
   slate.classList.remove("instant");
@@ -710,7 +653,12 @@ if (SCENES[startScene] && SCENES[startScene].views[startView]) {
   showScene(startScene);
   goTo(startView, true);
 } else {
-  openingCard(SCENES[startScene] ? startScene : Object.keys(SCENES)[0]);
+  openOn(SCENES[startScene] ? startScene : Object.keys(SCENES)[0]);
+}
+async function openOn(key) {
+  crossing = true;
+  await hideCard(key);
+  crossing = false;
 }
 
 renderer.setAnimationLoop((now) => {

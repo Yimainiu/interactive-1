@@ -670,8 +670,8 @@ body.dark #frame {
 }
 
 /* a scene's card: its hour and stage is the big line, its place the small spaced one under it
-   (the project's card and the goodbye card keep the usual sizes) */
-#slate:not(.project):not(.farewell) .slate-number {
+   (the goodbye card keeps the usual sizes) */
+#slate:not(.farewell) .slate-number {
   max-width: 92vw;
   font-size: clamp(1.7rem, 4.4vw, 3.3rem);
   letter-spacing: 0.06em;
@@ -679,7 +679,7 @@ body.dark #frame {
   text-transform: none;
 }
 
-#slate:not(.project):not(.farewell) .slate-title {
+#slate:not(.farewell) .slate-title {
   font-size: clamp(1rem, 2.3vw, 1.5rem);
   letter-spacing: 0.4em;
   line-height: 1.4;
@@ -713,80 +713,6 @@ body.ending #hint {
 #slate .slate-number:empty,
 #slate .slate-line:empty {
   display: none;
-}
-
-/* the project's name on page load: a longer title, so a little smaller;
-   the subtitle under it is large too, in two lines (about 1.9 : 1) */
-#slate.project {
-  gap: 1.4rem;
-}
-
-#slate.project .slate-title {
-  font-size: clamp(2rem, 5.4vw, 3.9rem);
-  text-wrap: balance;
-}
-
-#slate.project.show .slate-rule {
-  width: min(26rem, 70vw);
-}
-
-#slate.project .slate-line {
-  max-width: min(60rem, 92vw);
-  font-size: clamp(1.2rem, 2.9vw, 2.05rem);
-  line-height: 1.3;
-  text-wrap: balance;
-}
-
-#slate.project .slate-line span {
-  display: block;
-}
-
-/* "Documenting ..." sits a little under "An Interactive Poem" */
-#slate.project .slate-line span + span {
-  margin-top: 0.2em;
-}
-
-/* ... and it is there from the start, with none of the card's usual arriving */
-#slate.still,
-#slate.still * {
-  transition: none !important;
-}
-
-/* scene 1's card waits for a click */
-#slate.waiting {
-  cursor: pointer;
-}
-
-.slate-enter {
-  margin: 1.4rem 0 0;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 0.75rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  animation: enter-in 1.2s ease 1.6s both, enter-breathe 2.4s ease-in-out 2.8s infinite;
-}
-
-.slate-enter[hidden] {
-  display: none;
-}
-
-@keyframes enter-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.75;
-  }
-}
-
-@keyframes enter-breathe {
-  0%,
-  100% {
-    opacity: 0.75;
-  }
-  50% {
-    opacity: 0.3;
-  }
 }
 
 .slate-again {

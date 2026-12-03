@@ -28,7 +28,7 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 - `3d_reconstruction_test.html`：页面结构和左侧面板，包括 Scene、Display、Style、View、Show。面板右上角的 Hide 按钮（`#controls-toggle`）可以把面板收成左下角的一个 "Show controls" 小按钮。面板默认是收起的；看的人展开过，就记在浏览器的 localStorage 里（`controls-open`），下次打开还是展开。three.js 通过 importmap 从 CDN 加载，不需要安装任何东西。
 - `3d_reconstruction_test.js`：主程序，负责渲染器、相机、视角切换、照片和模型的切换、面板，以及按场景的要求跳到下一个场景（`{ to, toward }`，见"场景文件的约定"）。
 - `3d_reconstruction_test.css`：样式。
-- 开场顺序：先在白屏上显示项目名（`PROJECT`，在主程序里），停住等点击（或按 Enter / 空格）；点击后换成第 1 幕的标题卡，同样等点击才进入场景。直接带视角的链接（如 `#gate/street`）会跳过开场。
+- 开场：页面加载时是一张白屏（`#slate` 带 `instant`），场景建好后白屏直接淡出到第 1 幕（`openOn()`），没有项目名页，也没有第 1 幕的标题卡（这两页已删掉）。只写场景的链接（如 `#studio`）直接进那一幕；带视角的链接（如 `#gate/street`）连淡出也跳过，直接停在那个视角。第 2、3 幕的标题卡（从门进工作室、工作室入夜后去正门时出现）和结局卡还在。
 - `atmosphere.js`：三个场景共用的画面和渲染流程。给每个场景加天空穹顶和雾，再按面板 Style 选中的画法（style）把整幅画面画到屏幕上。每个场景用自己的 `mood` 描述天气，这里每帧读取一次；同一种天气用哪种画法来画，由 style 决定。
 - `styles/`：五种画法，每种一个文件，面板 Style 里各有一个按钮。默认是 Paper。
   - `paper.js`（Paper）：原来的样子。把场景原样"印"在纸上：调色、降饱和、纸的纤维和颗粒、四角压暗。不给物体描边。
@@ -39,7 +39,7 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 - `ambience.js`：在浏览器里实时合成的环境声，不用音频文件：`rain`（雨声）、`room`（傍晚空楼里的低鸣）、`morning`（清晨的鸟叫和一点风）。浏览器要求先有点击或按键才能出声，所以第一次点击时才会启动；每种声音第一次用到时才生成。
 - `scans.js`：3D 扫描弹窗。场景里只要有物体带 `userData.scan = { src, title, note }`，就会出现发光的小点，点开后加载对应的 `.glb`。带 `userData.marker = true` 的物体也有同样的小点（配合 `userData.action`，点击交给场景自己的 `click()` 处理），场景可以用 `obj.userData.dot.visible` 把小点藏起来。小点默认在物体正上方，设了 `userData.dotAt = [x, y, z]` 就放在这个位置（Old Entrance 门右边的读卡器就是这样把小点放在读卡器左边）。扫描还可以带 `voice: { line, after, gap }`：弹窗打开 `after` 毫秒后，用浏览器自带的语音合成（speechSynthesis，不用音频文件）反复念 `line`，每遍之间停 `gap` 毫秒，关掉弹窗就停。读卡器的学生证弹窗 10 秒后会反复说 "Hello, CCA."。扫描带 `quote` 时，这句话用大号斜体显示在弹窗顶部（`#viewer-quote`），学生证弹窗上方就是 "Hello, CCA."。扫描的 `onOpen()` / `onClose()` 在弹窗打开、关掉时调用，Old Entrance 用它们推进第一节诗（见 `scenes/old_gate.js`）。
 - `sketchbook.js`：工作室里点草图（sketches）后弹出的草图页。`PAGES` 里列着要展示的几页（图片在 `sketches/`，从用户 9 月 17 日和 9 月 24 日的草图本里选的，已经压缩并加深了铅笔线），点最上面一页它会滑走、压到最下面，Esc 或 × 收起。由 `id_studio.js` 的 `useThing("sketches")` 调用 `showSketches()`。
-- `poem.js`：整首诗的文字，改诗只改这里。`POEM.title` / `subtitle` 是开场的项目名；`POEM.gate` / `studio` / `main` 是三节，各有 `number`（I. II. III.）、`stage`（标题卡上的小字）、`place`（标题卡大标题）、`open`（标题卡上的一句，也是这一节在面板里的第一句；可以不写，Old Entrance 就没有，它的第一句在门上）和 `lines`（随互动出现的句子，每句有默认时间 `time` 和 `text`）；`POEM.main.goodbye` 是结局卡片和全诗最后一句。场景文件的 `title`、`card` 和结局标题都从这里取。
+- `poem.js`：整首诗的文字，改诗只改这里。`POEM.title` 是作品名（左上角面板的标题从这里取）；`POEM.gate` / `studio` / `main` 是三节，各有 `number`（I. II. III.）、`stage`（标题卡上的小字）、`place`（标题卡大标题）、`open`（标题卡上的一句，也是这一节在面板里的第一句；可以不写，Old Entrance 就没有，它的第一句在门上）和 `lines`（随互动出现的句子，每句有默认时间 `time` 和 `text`）；`POEM.main.goodbye` 是结局卡片和全诗最后一句。场景文件的 `title`、`card` 和结局标题都从这里取。
 - 左上角面板（`#poem`）：标题下面是"到目前为止的诗"。每进入一幕，就加上这一节的标题（如 "I. Old Entrance"）、小字和开头一句；之后每出现一句字幕，就把这句（连同时间）加到这一节末尾，新句子会淡入，面板太长时自己滚动到最新一句。三节总是按 I、II、III 的顺序排，句子按出现的先后排；同一句只加一次。整页刷新后才清空。结局时把 "Goodbye, CCA." 加在最后，点 "Walk back in" 后就能看到完整的最后一节。手机上面板不显示诗（太占地方），诗句只在屏幕上方的字幕里出现。
 - `#caption`：屏幕下方的一行"诗句"（时刻加一句话）。场景用 `{ verse }` 事件请求一句（见下面"场景文件的约定"），主程序把它排进队列，两句之间至少隔 3.8 秒（`VERSE_GAP`），免得一句还没读完就被下一句盖掉；切换场景时没出来的句子会丢掉。
 - `scenes/lowpoly.js`：所有场景共用的建模工具，包括 `box`、`cyl`、`bar`、`place`、`makeLayers`、`standingPerson`、`rand`/`reseed` 等。单位是米。
@@ -54,7 +54,7 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 
 每个场景文件 `export default` 一个对象，包含这些内容：
 
-- `title`、`card`：切换场景时显示的标题卡片，文字都从 `poem.js` 取。`card.number` 是标题上方那行小字，写的是时刻和这一幕的阶段：Old Entrance 是 "Afternoon – Arrival & First Day"，ID Studio 是 "Night – The Middle Years"（大学的中段），Main Gate 是 "Morning – Leave & Graduation"。`card.line` 是这一节诗的第一句。场景标题卡上，`card.number`（时刻 – 阶段）是大字，`card.title`（地点）是下面一行小号大写、字距很宽的字（CSS 里 `#slate:not(.project):not(.farewell)` 那两条）；开场项目名卡和结局卡不受影响。
+- `title`、`card`：切换场景时显示的标题卡片，文字都从 `poem.js` 取。`card.number` 是标题上方那行小字，写的是时刻和这一幕的阶段：Old Entrance 是 "Afternoon – Arrival & First Day"，ID Studio 是 "Night – The Middle Years"（大学的中段），Main Gate 是 "Morning – Leave & Graduation"。`card.line` 是这一节诗的第一句。场景标题卡上，`card.number`（时刻 – 阶段）是大字，`card.title`（地点）是下面一行小号大写、字距很宽的字（CSS 里 `#slate:not(.farewell)` 那两条）；结局卡不受影响。
 - `layers: [{ key, label }]`：对应面板 Show 下面的复选框。物体建在 `layers.<key>` 里就能被这个复选框开关。要删掉一个选项，就把这一项和所有用到它的代码一起删掉。
 - `views`：相机视角。带 `photo` 的视角会对准原照片的拍摄位置，`fov` 和 `aspect` 按相机参数设置。
 - `intro`：开场先显示哪个视角的照片（标题卡背景也用它）。可选的 `start`：照片淡出后镜头停在哪个视角，不写就停在 `intro`。Old Entrance 的 `start` 是 `door`（从停车场正对亮着的门），Main Gate 的 `start` 是 `walk`（站在院子里，左边是 CCA 的玻璃立面，前方是围栏和门）。

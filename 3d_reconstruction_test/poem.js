@@ -15,7 +15,6 @@
 
 export const POEM = {
   title: "Before the Sun Rises",
-  subtitle: "An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA",
 
   gate: {
     number: "I.",

@@ -297,6 +297,14 @@ function showScene(key) {
 // screen, the new scene is swapped in behind it, and the photo fades away
 async function switchScene(key) {
   const def = SCENES[key];
+  // a scene with no intro photo just comes up on its starting view
+  if (!def.intro) {
+    intro = null;
+    showScene(key);
+    goTo(def.start, true);
+    setModel(modelMode);
+    return;
+  }
   const run = { key };
   intro = run;
 
@@ -361,7 +369,7 @@ async function showCard(key) {
   slate.classList.remove("instant");
   slate.hidden = false;
   // the scene's opening photo, washed out behind the type; wait for it so it fades in with the card
-  const src = def.views[def.intro].photo?.src;
+  const src = def.views[def.intro]?.photo?.src;
   if (src) {
     const img = new Image();
     img.src = src;
@@ -587,7 +595,7 @@ async function comeBack() {
     if (obj.isMesh && obj.userData.castShadow !== undefined) obj.castShadow = obj.userData.castShadow;
   });
   setModel("lowpoly");
-  goTo(def.ending.back || def.intro, true);
+  goTo(def.ending.back || def.start || def.intro, true);
   document.body.classList.remove("ending");
   slate.classList.remove("show");
   await wait(SLATE_OUT);

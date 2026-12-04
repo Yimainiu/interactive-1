@@ -187,9 +187,11 @@ function buildBuilding() {
     parts.box(0.36, 0.26, 0.02, C.white, x, y0 + 1.1, fz + 0.04); // paper signs
   }
   for (const x of [-0.12, 0.12]) parts.box(0.03, 0.45, 0.06, "#c9ccce", x, y0 + 0.95, fz + 0.06);
-  // what the paper signs say: "Hello" on the left leaf, "CCA" on the right
-  for (const [x, word] of [[-0.46, "Hello"], [0.46, "CCA"]]) {
-    const words = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.24), signMaterial(word));
+  // what the paper signs say: "Welcome" on the left leaf, "Orientation / Today" on the right
+  // (the poem's "Hello, CCA." is kept for the ID card)
+  const signs = signMaterials(["Welcome", "Orientation\nToday"]);
+  for (const [i, x] of [-0.46, 0.46].entries()) {
+    const words = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.24), signs[i]);
     words.position.set(x, y0 + 1.1 + 0.13, fz + 0.052); // just in front of the paper
     scene.add(words);
   }
@@ -279,31 +281,39 @@ function clickDoor(now) {
   }
 }
 
-// a printed sign: a word in teal on white paper, lit like the paper it is on.
-// Kept in the shared materials, so the wireframe view turns it to lines with everything else
-function signMaterial(word) {
-  const key = `door sign ${word}`;
-  if (!materials.has(key)) {
-    const cv = document.createElement("canvas");
-    cv.width = 512;
-    cv.height = 362;
-    const g = cv.getContext("2d");
-    g.fillStyle = C.white; // the same paper as the sign under it
-    g.fillRect(0, 0, cv.width, cv.height);
-    g.fillStyle = "rgb(86, 188, 179)"; // the CCA teal
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.font = "bold 150px Helvetica, Arial, sans-serif";
-    // shrink a long word to fit the sheet with a margin
-    const fit = Math.min(1, (cv.width * 0.82) / g.measureText(word).width);
-    g.font = `bold ${Math.floor(150 * fit)}px Helvetica, Arial, sans-serif`;
-    g.fillText(word, cv.width / 2, cv.height / 2 + 6);
-    const map = new THREE.CanvasTexture(cv);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 8;
-    materials.set(key, new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
-  }
-  return materials.get(key);
+// printed signs: words in teal on white paper, lit like the paper they are on. A line break ("\n")
+// starts a new line; each sign's type is as large as fits its own words.
+// Kept in the shared materials, so the wireframe view turns them to lines with everything else
+const SIGN = { w: 512, h: 362, font: "bold 100px Helvetica, Arial, sans-serif", lead: 1.12 };
+function signMaterials(texts) {
+  const g = document.createElement("canvas").getContext("2d");
+  g.font = SIGN.font;
+  return texts.map((text) => {
+    const rows = text.split("\n");
+    // at 100 px: its widest line; then the size that fits the sheet across and down, with a margin
+    const widest = Math.max(...rows.map((l) => g.measureText(l).width));
+    const size = Math.floor(Math.min((100 * SIGN.w * 0.88) / widest, (SIGN.h * 0.86) / (rows.length * SIGN.lead), 150));
+    const key = `door sign ${rows.join(" / ")} ${size}`;
+    if (!materials.has(key)) {
+      const cv = document.createElement("canvas");
+      cv.width = SIGN.w;
+      cv.height = SIGN.h;
+      const c = cv.getContext("2d");
+      c.fillStyle = C.white; // the same paper as the sign under it
+      c.fillRect(0, 0, cv.width, cv.height);
+      c.fillStyle = "rgb(86, 188, 179)"; // the CCA teal
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = `bold ${size}px Helvetica, Arial, sans-serif`;
+      const step = size * SIGN.lead;
+      rows.forEach((row, i) => c.fillText(row, cv.width / 2, cv.height / 2 + 4 + (i - (rows.length - 1) / 2) * step));
+      const map = new THREE.CanvasTexture(cv);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      materials.set(key, new THREE.MeshStandardMaterial({ map, roughness: 0.9 }));
+    }
+    return materials.get(key);
+  });
 }
 
 // the glowing dot is on the door or on the card reader (the dots exist once the page has built the scene)
@@ -645,16 +655,14 @@ function aim(pos, yaw, pitch) {
   ];
 }
 
-const DRONE = [5.54, 16.06, 28.49];
-const STREET = [-0.5, 1.5, 7];
+const ENTRANCE = [-0.5, 1.5, 7]; // where the phone photo IMG_4594 was taken, on the sidewalk by the door
 
 export default {
   title: POEM.gate.place,
   // title card shown before the scene opens (no line of the poem: this stanza begins at the door)
   card: { number: POEM.gate.stage, title: POEM.gate.place },
-  intro: "drone",
-  // after the drone photo, the scene settles on this view
-  start: "door",
+  // no intro photo: switching to this scene goes straight to the model, on this view
+  start: "street",
   layers: [
     { key: "cars", label: "Cars" },
     { key: "trees", label: "Trees" },
@@ -672,12 +680,10 @@ export default {
     grade: { tint: "#f3f7ff", saturation: 0.8, grain: 0.08, vignette: 0.38 },
   },
   views: {
-    // DJI drone camera: 24 mm equiv., 16:9 photos
-    drone: { label: "Drone", pos: DRONE, target: aim(DRONE, -10.6, 26.7), photo: { fov: 43, aspect: 16 / 9, name: "DJI_0007", src: "photos/old_gate.jpg" } },
-    // iPhone 16 Pro main camera: 24 mm equiv., 4:3 photos
-    street: { label: "Street", pos: STREET, target: aim(STREET, 0, 5.4), photo: { fov: 56.8, aspect: 4 / 3, name: "IMG_4594", src: "photos/old_gate_street.jpg" } },
-    // where the scene opens: across the lot, square on to the lit door
-    door: { label: "Door", pos: [-0.9, 4.6, 27], target: [-0.9, 1.9, 0], fov: 50 },
+    // where the scene opens: out in the lot, square on to the lit door between the parked cars
+    street: { label: "Street", pos: [-0.9, 3.6, 19.5], target: [-0.9, 2.3, 0], fov: 50 },
+    // up at the door, as the iPhone 16 Pro photo was taken (main camera: 24 mm equiv., 4:3)
+    entrance: { label: "Entrance", pos: ENTRANCE, target: aim(ENTRANCE, 0, 5.4), photo: { fov: 56.8, aspect: 4 / 3, name: "IMG_4594", src: "photos/old_gate_street.jpg" } },
     overview: { label: "Overview", pos: [-28, 24, 36], target: [0, 2, 0], fov: 45 },
     plan: { label: "Plan", pos: [0, 80, -1.99], target: [0, 0, -2], fov: 45 },
   },

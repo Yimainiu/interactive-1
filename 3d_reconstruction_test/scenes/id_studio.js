@@ -738,7 +738,8 @@ function buildFurniture() {
   box(t, 1.6, 0.04, 0.8, C.white, 0, 0.72, 0);
   for (const [x, z] of [[-0.75, -0.35], [0.75, -0.35], [-0.75, 0.35], [0.75, 0.35]]) box(t, 0.04, 0.72, 0.04, C.grey, x, 0, z);
   chair(F, 6.95, 3.85, 28); // (a chair faces +z before it is turned: toward the table)
-  chair(F, 8.4, 4.42, -38);
+  // tucked between the table's legs (they stand 0.75 m either side of its middle), front half under the top
+  chair(F, 7.79, 4.42, -4);
 }
 
 function buildHanging() {

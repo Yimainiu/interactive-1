@@ -9,8 +9,7 @@
    page shows it at the foot of the screen with its time, and adds it
    to the poem in the panel at the top left, so the poem fills in as
    you go. A scene can pass its own time ({ verse, time }) when the
-   hour depends on the order you do things in, and { silent: true }
-   for a line it shows itself (it then only goes into the panel).
+   hour depends on the order you do things in.
 ------------------------------------------------------------------- */
 
 export const POEM = {
@@ -23,7 +22,7 @@ export const POEM = {
     // no line on this card: the stanza starts at the door
     lines: {
       first: { time: "1:40 pm", text: "The first time, I came in through this door." }, // the door's dot, the first time
-      hello: { time: "1:42 pm", text: "“Hello, CCA.”" }, // above the ID card, as its pop-up opens
+      hello: { time: "1:42 pm", text: "“Hello, CCA.”" }, // the ID card's pop-up closes
       door: { time: "1:45 pm", text: "I did not know yet how long the afternoon would be." }, // the door again: then in
     },
   },

@@ -11,16 +11,13 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
    through userData.action) get the same marker; the scene can hide it
    with obj.userData.dot.visible. The marker sits above the object, or at
    obj.userData.dotAt ([x, y, z] in the scene) when that is set.
-   A scan with a `quote` shows it above the model; one with a `voice`
-   also speaks a line over and over while it is open,
-   and its `onOpen()` / `onClose()` are called as the pop-up opens and closes.
+   A scan's `onClose()` is called when its pop-up closes.
 ------------------------------------------------------------------- */
 
 const viewer = document.querySelector("#viewer");
 const viewerCanvas = document.querySelector("#viewer-canvas");
 const viewerTitle = document.querySelector("#viewer-title");
 const viewerNote = document.querySelector("#viewer-note");
-const viewerQuote = document.querySelector("#viewer-quote");
 const viewerStatus = document.querySelector("#viewer-status");
 
 const loader = new GLTFLoader();
@@ -85,41 +82,11 @@ function load(src) {
 let opening = null;
 let openScanData = null; // the scan in the pop-up, for its onClose
 
-// a scan can carry a voice: { line, after, gap }. Once the pop-up has been open for
-// `after` ms, the browser's own speech says `line`, again and again (`gap` ms between),
-// until the pop-up closes. No audio file: it is the voice the viewer's system has.
-let voiceTimer = 0;
-function startVoice(voice, run) {
-  if (!voice || !window.speechSynthesis) return;
-  const say = () => {
-    if (opening !== run) return;
-    const words = new SpeechSynthesisUtterance(voice.line);
-    words.lang = "en-US";
-    words.rate = 0.9;
-    const english = speechSynthesis.getVoices().find((v) => v.lang === "en-US" && v.localService);
-    if (english) words.voice = english;
-    words.onend = words.onerror = () => {
-      if (opening === run) voiceTimer = setTimeout(say, voice.gap ?? 2500);
-    };
-    speechSynthesis.speak(words);
-  };
-  voiceTimer = setTimeout(say, voice.after ?? 10000);
-}
-function stopVoice() {
-  clearTimeout(voiceTimer);
-  window.speechSynthesis?.cancel();
-}
-
 export async function openScan(scan) {
   const run = {};
-  stopVoice();
   opening = run;
   openScanData = scan;
-  startVoice(scan.voice, run);
-  scan.onOpen?.(); // the scene can follow up as the pop-up opens
   viewerTitle.textContent = scan.title;
-  viewerQuote.textContent = scan.quote || "";
-  viewerQuote.hidden = !scan.quote;
   viewerNote.textContent = scan.note || "";
   viewerStatus.textContent = "Loading…";
   viewer.hidden = false;
@@ -143,7 +110,6 @@ export function closeScan() {
   const was = isOpen() ? openScanData : null;
   opening = null;
   openScanData = null;
-  stopVoice();
   viewer.hidden = true;
   was?.onClose?.(); // the scene can follow up once the pop-up is gone
 }

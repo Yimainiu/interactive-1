@@ -233,13 +233,11 @@ function buildBuilding() {
     src: "models/access_card.glb",
     title: "Student ID card",
     note: "3D scan of the card you tap on this reader to get in.",
-    // the poem's "Hello, CCA." stands above the card (and goes into the panel, without a caption)
-    quote: POEM.gate.lines.hello.text,
-    // ten seconds in, a voice starts saying it, over and over, until the pop-up closes
-    voice: { line: "Hello, CCA.", after: 10000, gap: 2500 },
-    onOpen: () => say("hello", { silent: true }),
-    // card seen: the dot goes back to the door
-    onClose: () => showDoorDot(true),
+    // card seen: "Hello, CCA.", and the dot goes back to the door
+    onClose: () => {
+      say("hello");
+      showDoorDot(true);
+    },
   };
   reader.userData.dotAt = [1.6, y0 + 1.24, 0.12]; // the glowing dot sits just left of the reader
   scene.add(reader);
@@ -252,8 +250,8 @@ function buildBuilding() {
    ENTRY: the first stanza, played at the door
    The glowing dot starts on the door. Click it: "The first time, I
    came in through this door.", and the dot moves to the card reader.
-   The reader opens the scanned ID card with "Hello, CCA." above it;
-   close it and the dot is back on the door. Click the door again:
+   The reader opens the scanned ID card; close it: "Hello, CCA.", and
+   the dot is back on the door. Click the door again:
    "I did not know yet how long the afternoon would be.", and a few
    seconds later the camera moves in through the door to the studio.
 ================================================================== */
@@ -263,10 +261,10 @@ const said = new Set(); // the poem's lines said this visit (poem.js)
 const IN_AFTER = 6500; // ms from the last line to going in through the door
 let goingIn = 0; // when the last line was said, or 0
 
-function say(key, extra = {}) {
+function say(key) {
   if (said.has(key)) return;
   said.add(key);
-  events.push({ verse: key, ...extra });
+  events.push({ verse: key });
 }
 
 function clickDoor(now) {

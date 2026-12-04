@@ -297,6 +297,11 @@ function showScene(key) {
 // screen, the new scene is swapped in behind it, and the photo fades away
 async function switchScene(key) {
   const def = SCENES[key];
+  // a scene with no card fades through white, like a door into it
+  if (!def.intro && !def.card) {
+    intro = null;
+    return crossTo(key);
+  }
   // a scene with no intro photo just comes up on its starting view
   if (!def.intro) {
     intro = null;
@@ -354,22 +359,25 @@ controls.addEventListener("start", () => {
 const slate = document.querySelector("#slate");
 const SLATE_IN = 700; // keep in sync with #slate's transition in the CSS
 const SLATE_HOLD = 2200;
+const BLANK_HOLD = 400; // a plain white screen between scenes (a scene with no card)
 const SLATE_OUT = 1100;
 let crossing = false;
 
 // the white card with a scene's number, name and line, over its photo; resolves when
 // the card has faded in and held
+// A scene with no card gets a plain white screen instead, held only briefly
 async function showCard(key) {
   const def = SCENES[key];
-  slate.querySelector(".slate-number").textContent = def.card.number;
-  slate.querySelector(".slate-title").textContent = def.card.title;
-  slate.querySelector(".slate-line").textContent = def.card.line || "";
+  const card = def.card || {};
+  slate.querySelector(".slate-number").textContent = card.number || "";
+  slate.querySelector(".slate-title").textContent = card.title || "";
+  slate.querySelector(".slate-line").textContent = card.line || "";
   const bg = slate.querySelector(".slate-photo");
   bg.style.backgroundImage = "";
   slate.classList.remove("instant");
   slate.hidden = false;
   // the scene's opening photo, washed out behind the type; wait for it so it fades in with the card
-  const src = def.views[def.intro]?.photo?.src;
+  const src = def.card && def.views[def.intro]?.photo?.src;
   if (src) {
     const img = new Image();
     img.src = src;
@@ -382,7 +390,7 @@ async function showCard(key) {
   }
   slate.getBoundingClientRect(); // start the transitions from their hidden state
   slate.classList.add("show");
-  await wait(SLATE_IN + SLATE_HOLD);
+  await wait(SLATE_IN + (def.card ? SLATE_HOLD : BLANK_HOLD));
 }
 
 // open on the scene behind the card and fade the card away
@@ -482,17 +490,17 @@ const verseQueue = [];
 let verseAt = -Infinity;
 function stepVerses(now) {
   if (!verseQueue.length || now - verseAt < VERSE_GAP) return;
-  const { key, verse, time, hold, silent } = verseQueue.shift();
+  const { key, verse, time, hold } = verseQueue.shift();
   const v = POEM[key].lines[verse];
   const at = time || v.time;
-  if (!silent) showCaption({ time: at, line: v.text, hold });
+  showCaption({ time: at, line: v.text, hold });
   addVerse(key, verse, at, v.text);
   verseAt = now;
 }
 
 // a scene's update() can return one of these: { verse }, { caption }, { hint }, { look }, { to, toward }
 function sceneEvent(e) {
-  if (e.verse) verseQueue.push({ key: active, verse: e.verse, time: e.time, hold: e.hold, silent: e.silent });
+  if (e.verse) verseQueue.push({ key: active, verse: e.verse, time: e.time, hold: e.hold });
   if (e.caption) showCaption(e.caption);
   if (e.hint) hint.textContent = e.hint;
   // turn to look at a point, unless it is already well inside the picture

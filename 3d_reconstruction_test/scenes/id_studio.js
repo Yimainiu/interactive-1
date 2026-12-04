@@ -1008,9 +1008,8 @@ const IPHONE = { fov: 55.87, aspect: 4 / 3 };
 
 export default {
   title: POEM.studio.place,
-  // title card shown before the scene opens: the poem's second stanza
-  card: { number: POEM.studio.stage, title: POEM.studio.place, line: POEM.studio.open },
-  intro: "windows",
+  // no title card and no intro photo: the way in is a plain white fade, onto this view
+  start: "windows",
   hint: "Click the glowing dots · drag to orbit · scroll to zoom",
   ambience: { sound: "room" }, // the hum of the empty building
   mood, // dusk to night: stepEvening() keeps it up to date

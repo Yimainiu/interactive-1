@@ -28,7 +28,7 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 - `3d_reconstruction_test.html`：页面结构和左侧面板，包括 Scene、Display、Style、View、Show。面板右上角的 Hide 按钮（`#controls-toggle`）可以把面板收成左下角的一个 "Show controls" 小按钮。面板默认是收起的；看的人展开过，就记在浏览器的 localStorage 里（`controls-open`），下次打开还是展开。three.js 通过 importmap 从 CDN 加载，不需要安装任何东西。
 - `3d_reconstruction_test.js`：主程序，负责渲染器、相机、视角切换、照片和模型的切换、面板，以及按场景的要求跳到下一个场景（`{ to, toward }`，见"场景文件的约定"）。
 - `3d_reconstruction_test.css`：样式。
-- 开场：页面加载时是一张白屏（`#slate` 带 `instant`），场景建好后白屏直接淡出到第 1 幕（`openOn()`），没有项目名页，也没有第 1 幕的标题卡（这两页已删掉）。只写场景的链接（如 `#studio`）直接进那一幕；带视角的链接（如 `#gate/entrance`）连淡出也跳过，直接停在那个视角。进第 2 幕（从门进去，或点 "2 · ID Studio"）也只是一片白淡入淡出，没有文字和照片；第 3 幕的标题卡（工作室入夜后去正门时出现）和结局卡还在。
+- 开场：页面加载时是一张白屏（`#slate` 带 `instant`），场景建好后白屏直接淡出到第 1 幕（`openOn()`），没有项目名页，也没有第 1 幕的标题卡（这两页已删掉）。只写场景的链接（如 `#studio`）直接进那一幕；带视角的链接（如 `#gate/entrance`）连淡出也跳过，直接停在那个视角。进第 2、3 幕（从门进工作室、工作室入夜后去正门，或点场景按钮）也只是一片白淡入淡出，没有文字、横线和照片（`#slate` 带 `blank` 时里面的东西全部隐藏）。只剩结局的 "Goodbye, CCA." 卡。
 - `atmosphere.js`：三个场景共用的画面和渲染流程。给每个场景加天空穹顶和雾，再按面板 Style 选中的画法（style）把整幅画面画到屏幕上。每个场景用自己的 `mood` 描述天气，这里每帧读取一次；同一种天气用哪种画法来画，由 style 决定。
 - `styles/`：五种画法，每种一个文件，面板 Style 里各有一个按钮。默认是 Paper。
   - `paper.js`（Paper）：原来的样子。把场景原样"印"在纸上：调色、降饱和、纸的纤维和颗粒、四角压暗。不给物体描边。
@@ -54,10 +54,10 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 
 每个场景文件 `export default` 一个对象，包含这些内容：
 
-- `title`、`card`：切换场景时显示的标题卡片，文字都从 `poem.js` 取。不写 `card`（也不写 `intro`）的场景，切换过来时只有一片白淡入淡出（白屏只停 0.4 秒，`BLANK_HOLD`）：ID Studio 就是这样，它的第一句 "In the cold, silent studio…" 只出现在左上角的诗里。`card.number` 是标题上方那行小字，写的是时刻和这一幕的阶段：Old Entrance 是 "Afternoon – Arrival & First Day"，ID Studio 是 "Night – The Middle Years"（大学的中段），Main Gate 是 "Morning – Leave & Graduation"。`card.line` 是这一节诗的第一句。场景标题卡上，`card.number`（时刻 – 阶段）是大字，`card.title`（地点）是下面一行小号大写、字距很宽的字（CSS 里 `#slate:not(.farewell)` 那两条）；结局卡不受影响。
+- `title`、`card`：切换场景时显示的标题卡片，文字都从 `poem.js` 取。不写 `card`（也不写 `intro`）的场景，切换过来时只有一片白淡入淡出（白屏只停 0.4 秒，`BLANK_HOLD`）：现在三个场景都没有 `card`，各节的第一句（如 "In the cold, silent studio…"）只出现在左上角的诗里。下面关于 `card.number` / `card.title` 的说明和 CSS 留着，以后哪一幕想恢复标题卡时用。`card.number` 是标题上方那行小字，写的是时刻和这一幕的阶段：Old Entrance 是 "Afternoon – Arrival & First Day"，ID Studio 是 "Night – The Middle Years"（大学的中段），Main Gate 是 "Morning – Leave & Graduation"。`card.line` 是这一节诗的第一句。场景标题卡上，`card.number`（时刻 – 阶段）是大字，`card.title`（地点）是下面一行小号大写、字距很宽的字（CSS 里 `#slate:not(.farewell)` 那两条）；结局卡不受影响。
 - `layers: [{ key, label }]`：对应面板 Show 下面的复选框。物体建在 `layers.<key>` 里就能被这个复选框开关。要删掉一个选项，就把这一项和所有用到它的代码一起删掉。
 - `views`：相机视角。带 `photo` 的视角会对准原照片的拍摄位置，`fov` 和 `aspect` 按相机参数设置。
-- `intro`（可选）：切换到这个场景时先显示哪个视角的照片，再淡出到模型（标题卡背景也用这张照片）。`start`：进入场景后镜头停在哪个视角，不写就停在 `intro`。不写 `intro` 的场景切换过来时不显示照片，直接停在 `start`，标题卡也没有背景照片：Old Entrance 就是这样（原来的 Drone 视角和它的无人机照片已删掉），它的视角是 Street（默认，从停车场两辆皮卡之间正对亮着的门）、Entrance（站在门口人行道上，对准手机照片 IMG_4594，Photo 模式显示这张照片）、Overview、Plan。Main Gate 的 `start` 是 `walk`（站在院子里，左边是 CCA 的玻璃立面，前方是围栏和门）。
+- `intro`（可选）：切换到这个场景时先显示哪个视角的照片，再淡出到模型（标题卡背景也用这张照片）。`start`：进入场景后镜头停在哪个视角，不写就停在 `intro`。不写 `intro` 的场景切换过来时不显示照片，直接停在 `start`，标题卡也没有背景照片：Old Entrance 就是这样（原来的 Drone 视角和它的无人机照片已删掉），它的视角是 Street（默认，从停车场两辆皮卡之间正对亮着的门）、Entrance（站在门口人行道上，对准手机照片 IMG_4594，Photo 模式显示这张照片）、Overview、Plan。Main Gate 也不再有 `intro`（它的 Drone 视角还在，只是不再用作转场照片），`start` 是 `walk`（站在院子里，左边是 CCA 的玻璃立面，前方是围栏和门）。
 - `build()`：先调用 `reseed(n)`，再按顺序构建场景。场景自己建灯光。
 - `mood`：这个场景的天气，交给 `atmosphere.js`（再由当前的画法去画，见下面"画法的约定"）。包括 `sky`（`top` / `horizon` / `ground` 三个颜色）、`fog`（`color`、`near`、`far`，以及 `ref`：这组雾是按相机离目标多远调的，拉远时雾会自动后退）、`grade`（`tint`、`saturation`、`grain`、`vignette`）和 `dark`（画面很暗时设为 true，页面上的散字会变成浅色）。场景可以在运行中改这个对象（工作室就是这样从傍晚变到夜里）。
 - 可选项：`ambience: { sound, layer }`（场景在屏幕上时播放的环境声；写了 `layer` 就只在这个图层打开时播放）；`hint`（右下角提示文字）；`enter()`（每次场景出现在屏幕上时调用）；`click(hit, ray, picked)`（点到的不是扫描物体时调用，`picked.action` 是点到的物体的 `userData.action`）；`update(camera, now)`（每帧调用）；`ending`（结局的镜头、消解中心和标题）；`reset()`（点 "Walk back in" 后复原）。

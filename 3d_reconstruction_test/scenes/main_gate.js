@@ -949,10 +949,7 @@ function restartVerses() {
 
 export default {
   title: POEM.main.place,
-  // title card shown before the scene opens: the poem's last stanza
-  card: { number: POEM.main.stage, title: POEM.main.place, line: POEM.main.open },
-  intro: "drone",
-  // after the drone photo, the scene settles on this view
+  // no title card and no intro photo: the way in is a plain white fade, onto this view
   start: "walk",
   ambience: { sound: "morning" }, // birds, and a little air
   // early morning: a pale, clean sky and a thin mist over the far end

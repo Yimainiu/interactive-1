@@ -375,6 +375,7 @@ async function showCard(key) {
   const bg = slate.querySelector(".slate-photo");
   bg.style.backgroundImage = "";
   slate.classList.remove("instant");
+  slate.classList.toggle("blank", !def.card); // a plain white screen: no rules, no words
   slate.hidden = false;
   // the scene's opening photo, washed out behind the type; wait for it so it fades in with the card
   const src = def.card && def.views[def.intro]?.photo?.src;
@@ -401,6 +402,7 @@ async function hideCard(key) {
   slate.classList.remove("instant", "show");
   await wait(SLATE_OUT);
   slate.hidden = true;
+  slate.classList.remove("blank");
 }
 
 // cut to the next scene's card, then open on that scene

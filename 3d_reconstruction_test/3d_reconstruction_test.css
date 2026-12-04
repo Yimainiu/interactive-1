@@ -582,6 +582,11 @@ body.dark #frame {
   display: none;
 }
 
+/* between scenes with no title card: only the white, nothing drawn on it */
+#slate.blank > * {
+  display: none;
+}
+
 /* the next scene's photo behind the type: pale, grey, slowly pushing in */
 .slate-photo {
   position: absolute;

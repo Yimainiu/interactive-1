@@ -200,19 +200,6 @@ function chair(parent, x, z, turn) {
   return g;
 }
 
-// black office chair on a five-star base
-function officeChair(parent, x, z) {
-  const g = place(parent, x, z, rand() * 360);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    bar(g, [0, 0.08, 0], [Math.cos(a) * 0.3, 0.04, Math.sin(a) * 0.3], 0.04, C.black);
-  }
-  cyl(g, 0.03, 0.03, 0.4, 6, C.black, 0, 0.06, 0);
-  box(g, 0.48, 0.07, 0.46, C.black, 0, 0.46, 0);
-  box(g, 0.44, 0.5, 0.06, C.black, 0, 0.6, -0.22);
-  return g;
-}
-
 // white ribbed pendant lamp, about 15 cm across; y is the bottom of the shade
 function pendantLamp(x, y, z) {
   const profile = [
@@ -415,13 +402,12 @@ function buildCorridor() {
   wall(scene, SPINE.z0 - MODEL.z0, CEIL, C.wall, 4.5, 0, (MODEL.z0 + SPINE.z0) / 2, -90);
 }
 
-// the opposite studio, seen past the display boards: its far board line, a bench, a chair
+// the opposite studio, seen past the display boards: its far board line
 function buildOppositeStudio() {
   const z = MODEL.z0 + 0.3;
   box(layers.boards, 6.4, BOARD.top - 0.9, 0.03, C.board, 1.2, 0.9, z);
   posters(layers.boards, "z", z + 0.015, 1, -1.9, 4.3, 1.0, 2.0, 30, [C.white, C.white, "#f1ead9", C.teal, C.pink], [0.2, 0.28]);
-  bench(layers.furniture, -0.6, 0.6, -4.6, -3.85);
-  officeChair(layers.furniture, 2.1, -4.7);
+  rand(); // (an office chair stood here; its random turn is still drawn, so everything after keeps its look)
 }
 
 // the EXIT aisle toward -x: bins by the column, glass-walled rooms along one side
@@ -449,10 +435,6 @@ function buildAisle() {
   frames.addTo(shell);
   for (const x of [-7.2, -10.4, -13.6, -16.6]) shelves(F, x, AISLE.glassZ - 0.5, 0, 1.4, 1.9, 0.4);
 
-  // the next studio bay across the aisle: its hanging boards and a couple of benches
-  box(layers.boards, 0.05, BOARD.top - BOARD.bottom, BAY.z1 - 0.5 - SPINE.z1, C.board, -12.25, BOARD.bottom, (SPINE.z1 + 0.25 + BAY.z1) / 2);
-  bench(F, -7.4, -6.2, 1.3, 2.05);
-  bench(F, -9.4, -8.2, 3.4, 4.15);
   // cardboard standing under the end of the west boards, seen down the aisle
   slab(layers.cardboard, [-4.15, 0.35], [-4.15, 1.0], 0.0, 0.95, C.cardboard);
   // shelf by the aisle column, and the rolling whiteboard with the class list beside it
@@ -750,13 +732,13 @@ function buildFurniture() {
 
   // model shelves behind the corridor-side column
   shelves(F, 4.3, -2.18, -90, 1.07, 2.0, 0.36);
-  // the next studio past the east boards: a white table with two chairs
-  const t = new THREE.Group();
-  F.add(t);
-  box(t, 1.6, 0.04, 0.8, C.white, 7.9, 0.72, 1.35);
-  for (const [x, z] of [[7.15, 1.0], [8.65, 1.0], [7.15, 1.7], [8.65, 1.7]]) box(t, 0.04, 0.72, 0.04, C.grey, x, 0, z);
-  chair(F, 7.4, 1.95, 180);
-  chair(F, 8.4, 1.95, 180);
+  // the next studio past the east boards: a white table near the windows, set a little askew,
+  // one chair pushed back as if someone just got up, the other half under the table, turned aside
+  const t = place(F, 7.7, 4.9, 14);
+  box(t, 1.6, 0.04, 0.8, C.white, 0, 0.72, 0);
+  for (const [x, z] of [[-0.75, -0.35], [0.75, -0.35], [-0.75, 0.35], [0.75, 0.35]]) box(t, 0.04, 0.72, 0.04, C.grey, x, 0, z);
+  chair(F, 6.95, 3.85, 28); // (a chair faces +z before it is turned: toward the table)
+  chair(F, 8.4, 4.42, -38);
 }
 
 function buildHanging() {
@@ -1034,14 +1016,9 @@ export default {
       target: [9.996, 0.334, 0.191],
       photo: { ...IPHONE, name: "IMG_4718", src: "photos/id_studio_corridor.jpg" },
     },
-    aisle: {
-      label: "Aisle",
-      pos: [-0.225, 1.544, -0.054],
-      target: [-10.097, 0.008, -0.482],
-      photo: { ...IPHONE, name: "IMG_4722", src: "photos/id_studio_aisle.jpg" },
-    },
     overview: { label: "Overview", pos: [9.5, 11.5, -9.5], target: [-0.2, 0.4, 2.8], fov: 45 },
-    plan: { label: "Plan", pos: [0.4, 30, 0.81], target: [0.4, 0, 0.8], fov: 45 },
+    // straight down, the window wall (+z) at the top of the picture
+    plan: { label: "Plan", pos: [0.4, 30, 0.79], target: [0.4, 0, 0.8], fov: 45 },
   },
 
   build() {

@@ -1,13 +1,26 @@
-// The studio's sketches: using them in the ID Studio lays a few real pages from the
-// sketchbook out on the screen. Click the top sheet to slip it under the pile.
+// Piles of real pages laid out on the screen in the ID Studio: the sketches from the
+// sketchbook, and the photos of the whiteboards. Click the top sheet to slip it under the pile.
 
-const PAGES = [
-  { src: "sketches/folding_studies.jpg", title: "Folding studies", date: "Sep 17, 2026" },
-  { src: "sketches/flat_glasses.jpg", title: "Flat glasses", date: "Sep 17, 2026" },
-  { src: "sketches/pockets.jpg", title: "Pockets", date: "Sep 24, 2026" },
-  { src: "sketches/pop_up.jpg", title: "Pop up", date: "Sep 24, 2026" },
-  { src: "sketches/sd_card.jpg", title: "A card for SD cards", date: "Sep 24, 2026" },
-];
+// each set: its pages, and the shape of a page (width / height)
+const SETS = {
+  sketches: {
+    aspect: 1600 / 1035,
+    pages: [
+      { src: "sketches/folding_studies.jpg", title: "Folding studies", date: "Sep 17, 2026" },
+      { src: "sketches/flat_glasses.jpg", title: "Flat glasses", date: "Sep 17, 2026" },
+      { src: "sketches/pockets.jpg", title: "Pockets", date: "Sep 24, 2026" },
+      { src: "sketches/pop_up.jpg", title: "Pop up", date: "Sep 24, 2026" },
+      { src: "sketches/sd_card.jpg", title: "A card for SD cards", date: "Sep 24, 2026" },
+    ],
+  },
+  whiteboards: {
+    aspect: 4 / 3,
+    pages: [
+      { src: "photos/whiteboard_ring.jpg", title: "How do we make regenerative agriculture the norm?", date: "Whiteboard" },
+      { src: "photos/whiteboard_print.jpg", title: "Finishing a 3D print", date: "Whiteboard" },
+    ],
+  },
+};
 const TURN = 450; // ms a sheet takes to slide off the top, per the CSS
 
 const book = document.querySelector("#sketchbook");
@@ -16,22 +29,29 @@ const title = book.querySelector(".sketch-title");
 const date = book.querySelector(".sketch-date");
 const count = book.querySelector(".sketch-count");
 
-// the sheets, built once; the last child of the pile is the one on top
-const sheets = PAGES.map((page, i) => {
-  const sheet = document.createElement("figure");
-  sheet.className = "sketch";
-  sheet.style.setProperty("--r", `${[-2.4, 1.8, -1.1, 2.6, -0.4][i % 5]}deg`);
-  sheet.style.setProperty("--d", `${(PAGES.length - 1 - i) * 90}ms`);
-  const img = document.createElement("img");
-  img.alt = `Sketch: ${page.title}`;
-  img.loading = "lazy";
-  img.decoding = "async";
-  img.dataset.src = page.src;
-  sheet.append(img);
-  sheet.dataset.index = i;
-  return sheet;
-});
+// each set's sheets, made the first time it is shown; the last child of the pile is the one on top
+const made = {};
+function sheetsOf(name) {
+  if (made[name]) return made[name];
+  const { pages } = SETS[name];
+  made[name] = pages.map((page, i) => {
+    const sheet = document.createElement("figure");
+    sheet.className = "sketch";
+    sheet.style.setProperty("--r", `${[-2.4, 1.8, -1.1, 2.6, -0.4][i % 5]}deg`);
+    sheet.style.setProperty("--d", `${(pages.length - 1 - i) * 90}ms`);
+    const img = document.createElement("img");
+    img.alt = page.title;
+    img.decoding = "async";
+    img.src = page.src;
+    sheet.append(img);
+    sheet.dataset.index = i;
+    return sheet;
+  });
+  return made[name];
+}
 
+let current = "sketches"; // the set on screen
+let onClosed = null; // called once when it is put down
 let turning = false;
 
 function top() {
@@ -39,29 +59,34 @@ function top() {
 }
 
 function label() {
+  const pages = SETS[current].pages;
   const i = Number(top().dataset.index);
-  title.textContent = PAGES[i].title;
-  date.textContent = PAGES[i].date;
-  count.textContent = `${i + 1} / ${PAGES.length}`;
+  title.textContent = pages[i].title;
+  date.textContent = pages[i].date;
+  count.textContent = `${i + 1} / ${pages.length}`;
 }
 
-// the first page ends up on top, the rest under it in order
-export function showSketches() {
-  for (const sheet of sheets) {
-    const img = sheet.firstChild;
-    if (!img.src) img.src = img.dataset.src;
-  }
-  pile.replaceChildren(...[...sheets].reverse());
+// lay a set out, its first page on top; `then` runs once it is put down
+export function showPages(name, then = null) {
+  current = name;
+  onClosed = then;
+  pile.style.setProperty("--aspect", SETS[name].aspect);
+  pile.replaceChildren(...[...sheetsOf(name)].reverse());
   label();
   book.hidden = false;
   book.classList.remove("open");
   book.getBoundingClientRect();
   book.classList.add("open");
 }
+export const showSketches = () => showPages("sketches");
 
 export function hideSketches() {
+  if (book.hidden) return;
   book.hidden = true;
   book.classList.remove("open");
+  const then = onClosed;
+  onClosed = null;
+  then?.();
 }
 
 export const sketchesOpen = () => !book.hidden;

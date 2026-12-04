@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { showSketches } from "../sketchbook.js";
+import { showSketches, showPages } from "../sketchbook.js";
 import { POEM } from "../poem.js";
 import {
   reseed,
@@ -31,7 +31,9 @@ import {
    white corridor), z crosses it (+z toward the windows), y is up. The
    origin is the floor under the spot where the 360° video was shot.
 
-   The scene opens at dusk. Three things on the benches can be set
+   The scene opens at dusk, with one glowing dot, on the whiteboard:
+   its photos come up, and once they are put down the stanza opens
+   ("In the cold, silent studio..."). Then three things on the benches can be set
    going (the sketches, the monitor, the 3D printer); each one takes
    the evening further into night. Once it is dark the pendant lamp
    can be switched on: it is long past midnight, and the scene hands
@@ -577,6 +579,8 @@ function buildBoards() {
   }
   stand.box(0.04, 0.04, wb.z1 - wb.z0, C.frame, wb.x - 0.04, 0.35, (wb.z0 + wb.z1) / 2);
   stand.addTo(B, true);
+  // its glowing dot opens the photos of the real whiteboards; that starts the evening's stanza
+  touch("board", wb.x - 0.06, wb.x + 0.06, wb.y0, wb.y1, wb.z0, wb.z1);
 
   // the black foam pin-board (4 x 8 ft) on its stand, in the plane z = 0.95
   const bb = { z: 0.95, x0: -3.9, x1: -1.72, y0: 0.05, y1: 1.35 };
@@ -845,6 +849,7 @@ let used = new Set();
 let lampOn = 0; // ms when it was switched on, or 0
 let handedOver = false; // the scene has asked for the morning
 let lampReady = false; // night has fallen and the lamp's dot is showing
+let boardSeen = false; // the whiteboard photos have been looked at: the work on the benches can begin
 let level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 }; // each thing easing on, 0 -> 1
 let painted = -1; // the time the windows were last painted for
 let lastFrame = 0;
@@ -873,20 +878,36 @@ function startEvening() {
   lampOn = 0;
   handedOver = false;
   lampReady = false;
+  boardSeen = false;
   level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 };
   painted = -1;
   events.length = 0;
-  for (const name of WORK) things[name].userData.dot.visible = true;
+  // only the whiteboard's dot at first; the work on the benches waits for it
+  things.board.userData.dot.visible = true;
+  for (const name of WORK) things[name].userData.dot.visible = false;
   things.lamp.userData.dot.visible = false;
 }
 
+// the whiteboard: its photos come up; once they are put down, the stanza opens and the work can start
+function useBoard() {
+  if (boardSeen) return;
+  things.board.userData.dot.visible = false;
+  showPages("whiteboards", () => {
+    if (boardSeen) return;
+    boardSeen = true;
+    events.push({ verse: "ravens" });
+    for (const name of WORK) things[name].userData.dot.visible = true;
+  });
+}
+
 function useThing(name) {
-  if (!things[name] || used.has(name) || lampOn) return;
+  if (name === "board") return useBoard();
+  if (!things[name] || used.has(name) || lampOn || !boardSeen) return;
   if (name === "lamp") {
     if (!lampReady) return;
     lampOn = performance.now();
     things.lamp.userData.dot.visible = false;
-    events.push({ verse: "lamp", hold: HOLD - 1200 }, { hint: "Long past midnight" });
+    events.push({ verse: "lamp", hold: HOLD - 1200 });
     return;
   }
   used.add(name);
@@ -906,7 +927,7 @@ function stepEvening(now) {
   if (time >= 1 && !lampReady) {
     lampReady = true;
     things.lamp.userData.dot.visible = true;
-    events.push({ hint: "It is dark · find the lamp and switch it on" }, { look: LAMP });
+    events.push({ look: LAMP });
   }
   for (const name of WORK) level[name] += ((used.has(name) ? 1 : 0) - level[name]) * Math.min(1, dt * 3);
   level.lamp += ((lampOn ? 1 : 0) - level.lamp) * Math.min(1, dt * 5);

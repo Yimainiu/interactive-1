@@ -457,8 +457,8 @@ body.dark #frame {
 /* a page is about 1.55 times as wide as it is tall; keep the pile inside the screen */
 .sketch-pile {
   position: relative;
-  width: min(100%, calc((100vh - 11rem) * 1.546));
-  aspect-ratio: 1600 / 1035;
+  width: min(100%, calc((100vh - 11rem) * var(--aspect, 1.546)));
+  aspect-ratio: var(--aspect, 1.546);
   cursor: pointer;
 }
 

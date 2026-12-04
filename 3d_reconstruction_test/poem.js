@@ -31,8 +31,9 @@ export const POEM = {
     number: "II.",
     stage: "Night – The Middle Years",
     place: "ID Studio",
-    open: "In the cold, silent studio, we were ravens deep in the night.",
+    // no opening line on entering: the stanza starts at the whiteboard
     lines: {
+      ravens: { time: "6:30 pm", text: "In the cold, silent studio, we were ravens deep in the night." }, // the whiteboard photos put down
       sketches: { time: "6:50 pm", text: "We drew one more sketch. Then another." },
       monitor: { time: "9:15 pm", text: "We rebuilt the model, again." },
       printer: { time: "11:40 pm", text: "The printer hummed through a long job. We waited." },

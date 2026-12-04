@@ -56,7 +56,7 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 
 - `title`、`card`：切换场景时显示的标题卡片，文字都从 `poem.js` 取。不写 `card`（也不写 `intro`）的场景，切换过来时只有一片白淡入淡出（白屏只停 0.4 秒，`BLANK_HOLD`）：现在三个场景都没有 `card`，各节的第一句（如 "In the cold, silent studio…"）只出现在左上角的诗里。下面关于 `card.number` / `card.title` 的说明和 CSS 留着，以后哪一幕想恢复标题卡时用。`card.number` 是标题上方那行小字，写的是时刻和这一幕的阶段：Old Entrance 是 "Afternoon – Arrival & First Day"，ID Studio 是 "Night – The Middle Years"（大学的中段），Main Gate 是 "Morning – Leave & Graduation"。`card.line` 是这一节诗的第一句。场景标题卡上，`card.number`（时刻 – 阶段）是大字，`card.title`（地点）是下面一行小号大写、字距很宽的字（CSS 里 `#slate:not(.farewell)` 那两条）；结局卡不受影响。
 - `layers: [{ key, label }]`：对应面板 Show 下面的复选框。物体建在 `layers.<key>` 里就能被这个复选框开关。要删掉一个选项，就把这一项和所有用到它的代码一起删掉。
-- `views`：相机视角。带 `photo` 的视角会对准原照片的拍摄位置，`fov` 和 `aspect` 按相机参数设置。
+- `views`：相机视角。带 `photo` 的视角会对准原照片的拍摄位置，`fov` 和 `aspect` 按相机参数设置。选中带 `photo` 的视角时画面上会出现照片取景框（`#frame`，右上角写 "Model · IMG_xxxx"）；但切换进场景时不显示这个框（即使停在 ID Studio 的 Windows 这种照片视角上），只有在 View 里点这个视角时才出现。
 - `intro`（可选）：切换到这个场景时先显示哪个视角的照片，再淡出到模型（标题卡背景也用这张照片）。`start`：进入场景后镜头停在哪个视角，不写就停在 `intro`。不写 `intro` 的场景切换过来时不显示照片，直接停在 `start`，标题卡也没有背景照片：Old Entrance 就是这样（原来的 Drone 视角和它的无人机照片已删掉），它的视角是 Street（默认，从停车场两辆皮卡之间正对亮着的门）、Entrance（站在门口人行道上，对准手机照片 IMG_4594，Photo 模式显示这张照片）、Overview、Plan。Main Gate 也不再有 `intro`（它的 Drone 视角还在，只是不再用作转场照片），`start` 是 `walk`（站在院子里，左边是 CCA 的玻璃立面，前方是围栏和门）。
 - `build()`：先调用 `reseed(n)`，再按顺序构建场景。场景自己建灯光。
 - `mood`：这个场景的天气，交给 `atmosphere.js`（再由当前的画法去画，见下面"画法的约定"）。包括 `sky`（`top` / `horizon` / `ground` 三个颜色）、`fog`（`color`、`near`、`far`，以及 `ref`：这组雾是按相机离目标多远调的，拉远时雾会自动后退）、`grade`（`tint`、`saturation`、`grain`、`vignette`）和 `dark`（画面很暗时设为 true，页面上的散字会变成浅色）。场景可以在运行中改这个对象（工作室就是这样从傍晚变到夜里）。

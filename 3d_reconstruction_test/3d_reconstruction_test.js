@@ -307,6 +307,7 @@ async function switchScene(key) {
     intro = null;
     showScene(key);
     goTo(def.start, true);
+    frame.hidden = true;
     setModel(modelMode);
     return;
   }
@@ -398,6 +399,7 @@ async function showCard(key) {
 async function hideCard(key) {
   showScene(key);
   goTo(SCENES[key].start || SCENES[key].intro, true);
+  frame.hidden = true; // no photo frame on arriving, even on a photo's view (clicking the view brings it back)
   setModel(modelMode);
   slate.classList.remove("instant", "show");
   await wait(SLATE_OUT);

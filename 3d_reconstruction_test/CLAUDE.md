@@ -25,7 +25,7 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 
 ## 文件结构
 
-- `3d_reconstruction_test.html`：页面结构和左侧面板，包括 Scene、Display、Style、View、Show。面板右上角的 Hide 按钮（`#controls-toggle`）可以把面板收成左下角的一个 "Show controls" 小按钮。面板默认是收起的；看的人展开过，就记在浏览器的 localStorage 里（`controls-open`），下次打开还是展开。three.js 通过 importmap 从 CDN 加载，不需要安装任何东西。
+- `3d_reconstruction_test.html`：页面结构和左侧面板，包括 Scene、Display、Style、View、Show。控制面板在页面**右下角**（左上角是诗的面板，右下原来的操作提示 `#hint` 挪到了左下角）。面板右上角的 Hide 按钮（`#controls-toggle`）可以把面板收成右下角的一个 "Show controls" 小按钮。面板默认是收起的；看的人展开过，就记在浏览器的 localStorage 里（`controls-open`），下次打开还是展开。three.js 通过 importmap 从 CDN 加载，不需要安装任何东西。
 - `3d_reconstruction_test.js`：主程序，负责渲染器、相机、视角切换、照片和模型的切换、面板，以及按场景的要求跳到下一个场景（`{ to, toward }`，见"场景文件的约定"）。
 - `3d_reconstruction_test.css`：样式。
 - 开场：页面加载时是一张白屏（`#slate` 带 `instant`），场景建好后白屏直接淡出到第 1 幕（`openOn()`），没有项目名页，也没有第 1 幕的标题卡（这两页已删掉）。只写场景的链接（如 `#studio`）直接进那一幕；带视角的链接（如 `#gate/entrance`）连淡出也跳过，直接停在那个视角。进第 2、3 幕（从门进工作室、工作室入夜后去正门，或点场景按钮）也只是一片白淡入淡出，没有文字、横线和照片（`#slate` 带 `blank` 时里面的东西全部隐藏）。只剩结局的 "Goodbye, CCA." 卡。

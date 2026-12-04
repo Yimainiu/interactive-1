@@ -33,18 +33,20 @@ body {
 #info,
 #controls {
   position: fixed;
-  left: 16px;
   max-width: 20rem;
   padding: 1rem;
   background: var(--paper);
   border: 1px solid var(--ink);
 }
 
+/* the poem's panel top left, the controls bottom right */
 #info {
   top: 16px;
+  left: 16px;
 }
 
 #controls {
+  right: 16px;
   bottom: 16px;
 }
 
@@ -108,15 +110,12 @@ h1 {
 /* ---------- the poem in the top left panel, filling in as you go ---------- */
 
 /* it scrolls once it is long; with the controls folded away it has most of the window */
+/* the controls are over on the right, so the poem can run most of the way down the window */
 #poem {
-  max-height: max(7rem, calc(100vh - 30rem));
+  max-height: calc(100vh - 12rem);
   margin-top: 0.7rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-body:has(#controls.folded) #poem {
-  max-height: calc(100vh - 12rem);
 }
 
 .stanza + .stanza {
@@ -221,7 +220,7 @@ label input {
 
 #hint {
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: 16px;
   margin: 0;
   font-size: 0.75rem;
@@ -725,9 +724,16 @@ body.ending #hint {
 @media (max-width: 600px) {
   #info,
   #controls {
+    left: 16px;
     right: 16px;
     max-width: none;
     padding: 0.75rem;
+  }
+
+  /* folded, it is just the small button, in the bottom right corner */
+  #controls.folded {
+    left: auto;
+    padding: 0;
   }
 
   /* phones: the poem's lines come at the top of the screen instead (#caption), so the panel stays small */

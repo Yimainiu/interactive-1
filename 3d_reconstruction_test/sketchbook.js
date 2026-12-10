@@ -1,5 +1,5 @@
 // Piles of real pages laid out on the screen in the ID Studio: the sketches from the
-// sketchbook, and the photos of the whiteboards. Click the top sheet to slip it under the pile.
+// sketchbook, the photos of the whiteboards, and the photos of the sketches pinned up on the wall. Click the top sheet to slip it under the pile.
 
 // each set: its pages, and the shape of a page (width / height)
 const SETS = {
@@ -18,6 +18,13 @@ const SETS = {
     pages: [
       { src: "photos/whiteboard_ring.jpg", title: "How do we make regenerative agriculture the norm?", date: "Whiteboard" },
       { src: "photos/whiteboard_print.jpg", title: "Finishing a 3D print", date: "Whiteboard" },
+    ],
+  },
+  pinups: {
+    aspect: 4 / 3,
+    pages: [
+      { src: "photos/pinup_pens.jpg", title: "Pens, from a word for water", date: "Pin-up" },
+      { src: "photos/pinup_espresso.jpg", title: "Espresso machines", date: "Pin-up" },
     ],
   },
 };

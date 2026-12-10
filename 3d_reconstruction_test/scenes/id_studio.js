@@ -930,8 +930,11 @@ function useThing(name) {
   things[name].userData.dot.visible = false;
   events.push({ verse: name, time: CLOCK[used.size - 1] });
   if (used.size === WORK.length) return; // the last one: night falls, and then the lamp
-  // the sketches: a few real pages from the sketchbook come up on the screen; the next thing waits for them to be put down
-  if (name === "sketches") showSketches(() => (nextAt = performance.now() + NEXT_AFTER / 2));
+  // the sketches bring up a few real pages from the sketchbook, the printer the photos of the sketches pinned up
+  // on the wall; the next thing waits for them to be put down
+  const moveOn = () => (nextAt = performance.now() + NEXT_AFTER / 2);
+  if (name === "sketches") showSketches(moveOn);
+  else if (name === "printer") showPages("pinups", moveOn);
   else nextAt = performance.now() + NEXT_AFTER;
 }
 

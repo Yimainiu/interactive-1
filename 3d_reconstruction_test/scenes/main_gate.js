@@ -209,7 +209,7 @@ function buildCCA() {
   parts.box(0.1, 0.08, 9.6, "#c3c7c9", fx + 0.08, 2.13, -6.8);
   parts.addTo(scene);
 
-  // lettering and logo on a transparent sheet just in front of the glass
+  // lettering and logo on a transparent sheet just in front of the glass; near the end it fades away (see NAME)
   const sheet = new THREE.Mesh(
     new THREE.PlaneGeometry(35, 6.3),
     new THREE.MeshBasicMaterial({ map: graphicsTexture(), transparent: true }),
@@ -217,7 +217,9 @@ function buildCCA() {
   sheet.rotation.y = Math.PI / 2;
   sheet.position.set(fx + 0.15, 1.5 + 6.3 / 2, -2.5);
   scene.add(sheet);
+  nameSheet = sheet;
 }
+let nameSheet = null; // "CCA" and "California College of the Arts" on the glass
 
 // mass-timber building: wood floors, glass, black steel X-bracing, its corner on the courtyard
 function buildTimber() {
@@ -255,19 +257,20 @@ function buildTimber() {
   box(T, 0.06, 1.0, z1 - z0, C.black, x0 - 0.3, floors[1], (z0 + z1) / 2);
 }
 
-// the timber building waits under the ground until the walker comes near its corner,
-// then rises into place
+// the timber building waits under the ground until the walker reaches the glowing dot
+// in front of its corner (see THE POEM'S LAST STANZA), then rises into place
 let rising = null;
 let lastRise = 0;
-const RISE = { near: 5, secs: 4 }; // how close the walker must come (m), how long it takes to rise
+const RISE = { secs: 4 }; // how long it takes to rise
 function sinkTimber() {
   rising.level = 0;
   rising.on = false;
+  rising.wanted = false;
   rising.group.position.y = -rising.depth;
   rising.group.visible = false;
 }
 function stepTimber(dt) {
-  if (!rising.on && walker.x > TIMBER.x0 - RISE.near && walker.z < TIMBER.z1 + RISE.near) {
+  if (!rising.on && rising.wanted) {
     rising.on = true;
     rising.group.visible = true;
   }
@@ -739,14 +742,16 @@ function showRing(x, z) {
   ring.userData.start = performance.now();
 }
 
+// returns true if the walker is on its way
 function walkTo(x, z) {
   const goal = walkable(x, z);
-  if (!goal) return;
+  if (!goal) return false;
   const path = findPath({ x: walker.x, z: walker.z }, goal);
-  if (!path) return;
+  if (!path) return false;
   walker.path = path;
   walker.face = null;
   showRing(goal.x, goal.z);
+  return true;
 }
 
 // to the gate, through it, and a step onto the sidewalk; then turn back to face the school
@@ -878,8 +883,11 @@ function buildStreets() {
 // early morning, cool and clear: the sun is still low behind the bridge, so the far
 // end of the courtyard lies in shadow and everything in the sun throws a long one
 // toward the gate; the sky lights the shade blue
+// the lights of the clear morning; stepDawn() takes them back to before dawn and up again
+let lights = null;
 function buildLights() {
-  scene.add(new THREE.HemisphereLight("#d3e6f6", "#8b979f", 1.3));
+  const hemi = new THREE.HemisphereLight("#d3e6f6", "#8b979f", 1.3);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight("#ffeccb", 4.0);
   sun.position.set(31, 46, 104);
   sun.target.position.set(0, 0, 4);
@@ -893,6 +901,7 @@ function buildLights() {
   const fill = new THREE.DirectionalLight("#cfe0ff", 0.4);
   fill.position.set(30, 20, -30);
   scene.add(fill);
+  lights = { hemi, sun, fill };
 }
 
 // the morning air: the young trees sway,
@@ -919,11 +928,19 @@ function stir(now) {
 
 /* ==================================================================
    THE POEM'S LAST STANZA
-   Its lines (poem.js) come as the walker goes: the first steps, a
-   click on the walker itself (the white dove), the timber building
-   rising, well on toward the fence, at the gate. Each comes once a
-   visit; the hour goes by the order they come in, and the last one,
-   at the gate, is always 6:30.
+   One glowing dot at a time leads the walker through it:
+   1. over the walker's head: "Morning came…", the raven become a dove
+   2. on the paving a few steps ahead: "I let it go…", and the walker
+      goes there (this is how you learn the paving can be clicked)
+   3. in front of where the timber building stands: the walker goes
+      there, the building rises out of the ground, "Behind us…"
+   4. under the school's name on the CCA glass: the camera turns to it,
+      the walker goes there, the name fades away, "The marks we left…"
+   5. at the gate: the walker goes out, "Before the sun rose…", and the
+      courtyard falls away (the ending)
+   Walking anywhere else on the paving still works, but only the dots
+   move the stanza on. The hour goes by the order the lines come in,
+   and the last one, at the gate, is always 6:30.
 ================================================================== */
 
 const events = []; // handed to the page by update(), one a frame
@@ -935,16 +952,202 @@ function say(key) {
   const time = key === "leave" ? undefined : CLOCK[Math.min(said.size - 1, CLOCK.length - 1)];
   events.push({ verse: key, time });
 }
-function stepVerses() {
-  if (walker.path.length) say("letgo");
-  if (rising.on) say("rising");
-  if (walker.z < COURT.z0 + 12) say("marks");
-  const mid = (GATE.x0 + GATE.x1) / 2;
-  if (Math.hypot(walker.x - mid, walker.z - COURT.z0) < 3.2) say("leave");
+
+// the dots on the ground, in order, and where the walker stands to use each
+const SPOTS = {
+  letgo: { x: 7, z: 2 }, // a few steps ahead of where the walker starts, east of the planted bed
+  rising: { x: 7.5, z: -9 }, // before the timber building's corner
+  name: { x: -7, z: -9 }, // under the middle of "California College of the Arts"
+};
+const GATE_DOT = [(GATE.x0 + GATE.x1) / 2, 1.5, COURT.z0 + 0.3];
+// where the camera goes to watch the name fade, and then to see the gate
+const SEE = {
+  name: { pos: [9, 3.4, 1], target: [-11.2, 4.4, -6] }, // the whole name to the right of the poem panel
+  gate: { pos: [-3, 3.6, -4], target: [3.9, 1.2, -26] },
+};
+const NAME = { fade: 2000, gateAfter: 2600 }; // ms the name takes to fade; ms from its line to the gate's dot
+
+let spots = {}; // the dots' anchors: letgo, rising, name, gate
+let heading = null; // the dot the walker is walking to: its key, or null
+let nameGone = 0; // when the name began to fade, or 0
+let gateAt = 0; // when the gate's dot comes up, or 0
+let gateOpen = false; // the gate's dot is up: the gate (or the street) can be clicked
+let nameOffered = false; // the dot under the school's name has come up
+
+function buildSpots() {
+  spots = {};
+  for (const [key, p] of [...Object.entries(SPOTS).map(([k, v]) => [k, [v.x, 0.35, v.z]]), ["gate", GATE_DOT]]) {
+    const anchor = new THREE.Object3D(); // nothing to see or hit: only its dot can be clicked
+    anchor.userData.marker = true;
+    anchor.userData.action = `dot:${key}`;
+    anchor.userData.dotAt = p;
+    scene.add(anchor);
+    spots[key] = anchor;
+  }
 }
+
+function showDot(key) {
+  for (const [k, a] of Object.entries(spots)) if (a.userData.dot) a.userData.dot.visible = k === key;
+}
+
+// a ground dot clicked: walk to it (the gate's walks out)
+function useDot(key) {
+  if (key === "gate") {
+    if (!gateOpen) return;
+    showDot(null);
+    return leave();
+  }
+  const p = SPOTS[key];
+  if (!walkTo(p.x, p.z)) return;
+  heading = key;
+  showDot(null);
+  if (key === "letgo") say("letgo");
+  if (key === "name") events.push({ fly: SEE.name });
+}
+
+// the walker has reached the dot it was sent to
+function arrive(key, now) {
+  if (key === "letgo") showDot("rising");
+  if (key === "rising") rising.wanted = true; // up it comes (stepTimber); its line comes with it
+  if (key === "name") nameGone = now;
+}
+
+function stepVerses(now) {
+  // walking to a dot: arrived, or sent somewhere else on the way (then the dot comes back)
+  if (heading && !walker.path.length) {
+    const p = SPOTS[heading];
+    if (Math.hypot(walker.x - p.x, walker.z - p.z) < 0.3) arrive(heading, now);
+    else showDot(heading);
+    heading = null;
+  }
+  if (rising.on) say("rising");
+  // the building has risen: on to the school's name
+  if (rising.level >= 1 && !nameOffered) {
+    nameOffered = true;
+    showDot("name");
+  }
+  // the name fades away, and then its line; a little later the gate
+  if (nameGone) {
+    const t = Math.min((now - nameGone) / NAME.fade, 1);
+    nameSheet.material.opacity = 1 - t;
+    nameSheet.visible = t < 1;
+    if (t >= 1 && !said.has("marks")) {
+      say("marks");
+      gateAt = now + NAME.gateAfter;
+    }
+  }
+  if (gateAt && now > gateAt) {
+    gateAt = 0;
+    gateOpen = true;
+    showDot("gate");
+    events.push({ fly: SEE.gate });
+  }
+  const mid = (GATE.x0 + GATE.x1) / 2;
+  if (walker.leaving && Math.hypot(walker.x - mid, walker.z - COURT.z0) < 3.2) say("leave");
+}
+
 function restartVerses() {
   said.clear();
   events.length = 0;
+  heading = null;
+  nameGone = 0;
+  gateAt = 0;
+  gateOpen = false;
+  nameOffered = false;
+  nameSheet.material.opacity = 1;
+  nameSheet.visible = true;
+  showDot(null); // the walker's own dot is the first (stepWalker shows it)
+  startDawn();
+}
+
+/* ==================================================================
+   DAWN
+   The courtyard grows light as the stanza goes on, as the studio
+   grew dark: from before dawn to the clear early morning, a step
+   with each line (HOURS, blended; see stepDawn).
+================================================================== */
+
+const col = (hex) => new THREE.Color(hex);
+const HOURS = [
+  // before dawn: a deep blue-grey sky, a thread of rose at the horizon, almost no sun
+  {
+    hemiSky: col("#56638a"), hemiGround: col("#2c303c"), hemi: 0.6, sun: col("#ff9c7e"), sunLight: 0.25, sunY: 4, fill: 0.2,
+    skyTop: col("#1e2846"), skyHorizon: col("#76708a"), skyGround: col("#3a4158"), fog: col("#56607a"),
+    tint: col("#dfe6ff"), saturation: 0.72, vignette: 0.5,
+  },
+  // first light: the horizon goes pink and orange, long faint shadows
+  {
+    hemiSky: col("#8f9cc2"), hemiGround: col("#565c6a"), hemi: 0.9, sun: col("#ffac80"), sunLight: 1.5, sunY: 16, fill: 0.28,
+    skyTop: col("#4c6898"), skyHorizon: col("#f0b493"), skyGround: col("#8d93a6"), fog: col("#b4adba"),
+    tint: col("#fff0e6"), saturation: 0.84, vignette: 0.42,
+  },
+  // day: pale blue, the light whiter, the shadows clear
+  {
+    hemiSky: col("#c2d7ec"), hemiGround: col("#7d8892"), hemi: 1.15, sun: col("#ffe3c0"), sunLight: 3.0, sunY: 32, fill: 0.36,
+    skyTop: col("#86b2d4"), skyHorizon: col("#f2e6db"), skyGround: col("#c3cfd6"), fog: col("#d2dce1"),
+    tint: col("#fbf8ff"), saturation: 0.92, vignette: 0.34,
+  },
+  // the clear early morning
+  {
+    hemiSky: col("#d3e6f6"), hemiGround: col("#8b979f"), hemi: 1.3, sun: col("#ffeccb"), sunLight: 4.0, sunY: 46, fill: 0.4,
+    skyTop: col("#9cc4de"), skyHorizon: col("#e9f1ee"), skyGround: col("#d3e0e4"), fog: col("#dde8ec"),
+    tint: col("#f6faff"), saturation: 0.95, vignette: 0.3,
+  },
+];
+const LINES = 5; // the stanza's lines: each one takes the light a step on
+const PER_STEP = 4.5; // seconds one step takes
+
+let light = 0; // 0 before dawn -> 1 the clear morning
+let lastDawn = 0;
+const mood = {
+  sky: { top: col("#000"), horizon: col("#000"), ground: col("#000") },
+  fog: { color: col("#000"), near: 45, far: 240, ref: 60 },
+  grade: { tint: col("#fff"), saturation: 1, grain: 0.07, vignette: 0.3 },
+  dark: true,
+};
+
+const blended = new THREE.Color();
+function at(pick) {
+  const s = Math.min(light * (HOURS.length - 1), HOURS.length - 1.0001);
+  const i = Math.floor(s);
+  const a = pick(HOURS[i]);
+  const b = pick(HOURS[i + 1]);
+  return typeof a === "number" ? a + (b - a) * (s - i) : blended.lerpColors(a, b, s - i);
+}
+
+function startDawn() {
+  light = 0;
+  lastDawn = 0;
+  paintDawn();
+}
+
+function stepDawn(now) {
+  const dt = Math.min((now - (lastDawn || now)) / 1000, 0.25);
+  lastDawn = now;
+  const goal = said.size / LINES;
+  if (light < goal) {
+    light = Math.min(goal, light + dt / (PER_STEP * LINES));
+    paintDawn();
+  }
+}
+
+function paintDawn() {
+  const L = lights;
+  L.hemi.color.copy(at((h) => h.hemiSky));
+  L.hemi.groundColor.copy(at((h) => h.hemiGround));
+  L.hemi.intensity = at((h) => h.hemi);
+  L.sun.color.copy(at((h) => h.sun));
+  L.sun.intensity = at((h) => h.sunLight);
+  L.sun.position.y = at((h) => h.sunY); // the sun climbs, and the shadows shorten
+  L.fill.intensity = at((h) => h.fill);
+  mood.sky.top.copy(at((h) => h.skyTop));
+  mood.sky.horizon.copy(at((h) => h.skyHorizon));
+  mood.sky.ground.copy(at((h) => h.skyGround));
+  mood.fog.color.copy(at((h) => h.fog));
+  mood.grade.tint.copy(at((h) => h.tint));
+  mood.grade.saturation = at((h) => h.saturation);
+  mood.grade.vignette = at((h) => h.vignette);
+  mood.dark = light < 0.2; // pale text over the dark before dawn
 }
 
 export default {
@@ -952,13 +1155,9 @@ export default {
   // no title card and no intro photo: the way in is a plain white fade, onto this view
   start: "walk",
   ambience: { sound: "morning" }, // birds, and a little air
-  // early morning: a pale, clean sky and a thin mist over the far end
-  mood: {
-    sky: { top: "#9cc4de", horizon: "#e9f1ee", ground: "#d3e0e4" },
-    fog: { color: "#dde8ec", near: 45, far: 240, ref: 60 },
-    grade: { tint: "#f6faff", saturation: 0.95, grain: 0.07, vignette: 0.3 },
-  },
-  hint: "Click the paving to walk · click the gate to leave · drag to orbit",
+  // before dawn to the clear early morning, with a thin mist over the far end: stepDawn() keeps it up to date
+  mood,
+  hint: "Click the glowing dots · click the paving to walk · drag to orbit",
   // walking out through the gate: the camera rises behind the walker, the scene turns
   // to wireframe, then the camera pulls back over the courtyard while everything shatters
   // and scatters, from the middle of the courtyard outward; then the goodbye card
@@ -1020,6 +1219,7 @@ export default {
     buildStreets();
     blockWalls();
     buildWalker();
+    buildSpots();
     buildStreetEdge();
     // every surface can shatter for the ending
     scene.traverse((obj) => {
@@ -1034,11 +1234,15 @@ export default {
   // pointer (or null), `ray` the pointer's ray
   click(hit, ray, picked) {
     if (walker.leaving) return;
-    // the first click on the walker (or its dot): the raven has become a white dove
-    if (picked?.action === "walker" && !said.has("dove")) return say("dove");
+    // the first click on the walker (or its dot): the raven has become a white dove; the first dot on the ground comes up
+    if (picked?.action === "walker" && !said.has("dove")) {
+      say("dove");
+      return showDot("letgo");
+    }
+    if (picked?.action?.startsWith("dot:")) return useDot(picked.action.slice(4));
     let through = false; // trees, cars and the walker: walk to the paving behind them
     for (let o = hit?.object; o; o = o.parent) {
-      if (o.userData.action === "leave") return leave();
+      if (o.userData.action === "leave") return gateOpen ? useDot("gate") : undefined; // not before its dot is up
       if (o.userData.action === "walker" || [layers.plants, layers.cars].includes(o)) through = true;
     }
     let p = null;
@@ -1050,7 +1254,7 @@ export default {
     }
     if (!p) return;
     // the sidewalk or street past the fence: out through the gate
-    if (p.z < COURT.z0 && p.x > COURT.x0 && p.x < TIMBER.x0) return leave();
+    if (p.z < COURT.z0 && p.x > COURT.x0 && p.x < TIMBER.x0) return gateOpen ? useDot("gate") : undefined;
     walkTo(p.x, p.z);
   },
 
@@ -1060,7 +1264,8 @@ export default {
     const leave = stepWalker(now);
     stepTimber(Math.min((now - (lastRise || now)) / 1000, 0.05));
     lastRise = now;
-    stepVerses();
+    stepVerses(now);
+    stepDawn(now);
     return leave || events.shift();
   },
 

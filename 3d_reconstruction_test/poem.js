@@ -45,12 +45,15 @@ export const POEM = {
     number: "III.",
     stage: "Morning – Leave & Graduation",
     place: "Main Gate",
-    open: "Morning. The ravens had gone; soon, so would I.",
+    // no opening line on entering: the stanza starts at the walker's glowing dot
     lines: {
-      letgo: { time: "6:05 am", text: "I let it go. The scars would heal." }, // the walker's first steps
-      dove: { time: "6:10 am", text: "I was no longer a raven at midnight; I had become a white dove of the morning." }, // the walker's glowing dot
+      dove: {
+        time: "6:05 am",
+        text: "Morning came. The ravens had scattered into the light; soon I would follow — no longer a raven of midnight, but a dove in the first white of dawn.",
+      }, // the walker's glowing dot
+      letgo: { time: "6:10 am", text: "I let it go. The scars would heal." }, // the first dot on the paving
       rising: { time: "6:15 am", text: "Behind us, something new was already rising." }, // the timber building comes up
-      marks: { time: "6:25 am", text: "The marks we left would fade, a little more each year." }, // well on toward the fence
+      marks: { time: "6:25 am", text: "The marks we left would fade, a little more each year." }, // the school's name fades away
       leave: { time: "6:30 am", text: "Before the sun rose, it was time to leave." }, // at the gate
     },
     goodbye: "Goodbye, CCA.", // the last card, and the poem's last line

@@ -239,7 +239,7 @@ label input {
   align-items: center;
   gap: 0.5rem;
   width: max-content;
-  max-width: calc(100vw - 32px);
+  max-width: min(46rem, calc(100vw - 32px)); /* a long line wraps onto two, rather than running edge to edge */
   margin: 0;
   padding: 0.7rem 1.4rem 0.8rem;
   background: var(--paper);

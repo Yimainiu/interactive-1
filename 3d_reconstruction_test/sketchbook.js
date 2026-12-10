@@ -1,5 +1,5 @@
 // Piles of real pages laid out on the screen in the ID Studio: the sketches from the
-// sketchbook, the photos of the whiteboards, and the photos of the sketches pinned up on the wall. Click the top sheet to slip it under the pile.
+// sketchbook, the photos of the whiteboards, the sketches pinned up on the wall, and the ceramics corner. Click the top sheet to slip it under the pile.
 
 // each set: its pages, and the shape of a page (width / height)
 const SETS = {
@@ -25,6 +25,13 @@ const SETS = {
     pages: [
       { src: "photos/pinup_pens.jpg", title: "Pens, from a word for water", date: "Pin-up" },
       { src: "photos/pinup_espresso.jpg", title: "Espresso machines", date: "Pin-up" },
+    ],
+  },
+  ceramics: {
+    aspect: 4 / 3,
+    pages: [
+      { src: "photos/ceramics_glazes.jpg", title: "Glaze tests", date: "Ceramics" },
+      { src: "photos/ceramics_wall.jpg", title: "References and sketches", date: "Ceramics" },
     ],
   },
 };
@@ -85,7 +92,6 @@ export function showPages(name, then = null) {
   book.getBoundingClientRect();
   book.classList.add("open");
 }
-export const showSketches = (then) => showPages("sketches", then);
 
 export function hideSketches() {
   if (book.hidden) return;

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { showSketches, showPages } from "../sketchbook.js";
+import { showPages } from "../sketchbook.js";
 import { POEM } from "../poem.js";
 import {
   reseed,
@@ -847,7 +847,10 @@ const SEE = {
   monitor: { pos: [2.3, 1.7, 4.6], target: [2.3, 1.35, 6.8] },
   printer: { pos: [0.9, 2.0, 1.5], target: [2.15, 1.25, 3.0] },
 };
-const NEXT_AFTER = 1800; // ms from using a thing (or putting the sketches down) to moving on to the next
+const NEXT_AFTER = 1800; // ms from using a thing to moving on to the next
+// the real pages each of them brings up (sketchbook.js): the sketchbook, the sketches pinned up on the wall,
+// the ceramics corner. What comes next waits for them to be put down
+const PAGES = { sketches: "sketches", printer: "pinups", monitor: "ceramics" };
 const PER_STEP = 4.5; // seconds one step of the evening takes
 const HOLD = 6500; // ms the lit lamp is held before the morning
 
@@ -858,6 +861,7 @@ let handedOver = false; // the scene has asked for the morning
 let lampReady = false; // night has fallen and the lamp's dot is showing
 let boardSeen = false; // the whiteboard photos have been looked at: the work on the benches can begin
 let nextAt = 0; // when to move on to the next thing on the benches, or 0
+let pagesUp = false; // a pile of pages is on the screen: night may fall, but the lamp waits for it to be put down
 let level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 }; // each thing easing on, 0 -> 1
 let painted = -1; // the time the windows were last painted for
 let lastFrame = 0;
@@ -888,6 +892,7 @@ function startEvening() {
   lampReady = false;
   boardSeen = false;
   nextAt = 0;
+  pagesUp = false;
   level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 };
   painted = -1;
   events.length = 0;
@@ -929,13 +934,14 @@ function useThing(name) {
   used.add(name);
   things[name].userData.dot.visible = false;
   events.push({ verse: name, time: CLOCK[used.size - 1] });
-  if (used.size === WORK.length) return; // the last one: night falls, and then the lamp
-  // the sketches bring up a few real pages from the sketchbook, the printer the photos of the sketches pinned up
-  // on the wall; the next thing waits for them to be put down
-  const moveOn = () => (nextAt = performance.now() + NEXT_AFTER / 2);
-  if (name === "sketches") showSketches(moveOn);
-  else if (name === "printer") showPages("pinups", moveOn);
-  else nextAt = performance.now() + NEXT_AFTER;
+  const last = used.size === WORK.length; // after the last one night falls, and then the lamp
+  if (PAGES[name]) {
+    pagesUp = true;
+    showPages(PAGES[name], () => {
+      pagesUp = false;
+      if (!last) nextAt = performance.now() + NEXT_AFTER / 2;
+    });
+  } else if (!last) nextAt = performance.now() + NEXT_AFTER;
 }
 
 function stepEvening(now) {
@@ -949,7 +955,7 @@ function stepEvening(now) {
   }
   const goal = used.size / WORK.length;
   time = Math.min(goal, time + dt / (PER_STEP * WORK.length));
-  if (time >= 1 && !lampReady) {
+  if (time >= 1 && !lampReady && !pagesUp) {
     lampReady = true;
     things.lamp.userData.dot.visible = true;
     events.push({ look: LAMP });

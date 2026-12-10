@@ -838,9 +838,16 @@ const HOURS = [
   },
 ];
 
-// the order you use things in sets the hour; what you used sets the words (poem.js)
+// the work on the benches, one thing after another, in this order: each sets the next hour and its words (poem.js)
 const CLOCK = ["6:50 pm", "9:15 pm", "11:40 pm"];
 const WORK = ["sketches", "monitor", "printer"];
+// where the camera glides to for each of them, so that nothing stands in front of its dot
+const SEE = {
+  sketches: { pos: [0.2, 1.95, -0.35], target: [0.5, 1.15, 1.2] },
+  monitor: { pos: [2.3, 1.7, 4.6], target: [2.3, 1.35, 6.8] },
+  printer: { pos: [0.9, 2.0, 1.5], target: [2.15, 1.25, 3.0] },
+};
+const NEXT_AFTER = 1800; // ms from using a thing (or putting the sketches down) to moving on to the next
 const PER_STEP = 4.5; // seconds one step of the evening takes
 const HOLD = 6500; // ms the lit lamp is held before the morning
 
@@ -850,6 +857,7 @@ let lampOn = 0; // ms when it was switched on, or 0
 let handedOver = false; // the scene has asked for the morning
 let lampReady = false; // night has fallen and the lamp's dot is showing
 let boardSeen = false; // the whiteboard photos have been looked at: the work on the benches can begin
+let nextAt = 0; // when to move on to the next thing on the benches, or 0
 let level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 }; // each thing easing on, 0 -> 1
 let painted = -1; // the time the windows were last painted for
 let lastFrame = 0;
@@ -879,10 +887,11 @@ function startEvening() {
   handedOver = false;
   lampReady = false;
   boardSeen = false;
+  nextAt = 0;
   level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 };
   painted = -1;
   events.length = 0;
-  // only the whiteboard's dot at first; the work on the benches waits for it
+  // only the whiteboard's dot at first; the work on the benches waits for it, and then comes one thing at a time
   things.board.userData.dot.visible = true;
   for (const name of WORK) things[name].userData.dot.visible = false;
   things.lamp.userData.dot.visible = false;
@@ -896,13 +905,20 @@ function useBoard() {
     if (boardSeen) return;
     boardSeen = true;
     events.push({ verse: "ravens" });
-    for (const name of WORK) things[name].userData.dot.visible = true;
+    offer(WORK[0]);
   });
+}
+
+// the next thing on the benches: its dot comes up, and the camera glides round to where it can be seen
+function offer(name) {
+  things[name].userData.dot.visible = true;
+  events.push({ fly: SEE[name] });
 }
 
 function useThing(name) {
   if (name === "board") return useBoard();
   if (!things[name] || used.has(name) || lampOn || !boardSeen) return;
+  if (name !== "lamp" && name !== WORK[used.size]) return; // one at a time, in order
   if (name === "lamp") {
     if (!lampReady) return;
     lampOn = performance.now();
@@ -912,9 +928,11 @@ function useThing(name) {
   }
   used.add(name);
   things[name].userData.dot.visible = false;
-  // the sketches: a few real pages from the sketchbook come up on the screen
-  if (name === "sketches") showSketches();
   events.push({ verse: name, time: CLOCK[used.size - 1] });
+  if (used.size === WORK.length) return; // the last one: night falls, and then the lamp
+  // the sketches: a few real pages from the sketchbook come up on the screen; the next thing waits for them to be put down
+  if (name === "sketches") showSketches(() => (nextAt = performance.now() + NEXT_AFTER / 2));
+  else nextAt = performance.now() + NEXT_AFTER;
 }
 
 function stepEvening(now) {
@@ -922,6 +940,10 @@ function stepEvening(now) {
   lastFrame = now;
 
   // the evening moves on toward where the things used so far have taken it
+  if (nextAt && now > nextAt) {
+    nextAt = 0;
+    offer(WORK[used.size]);
+  }
   const goal = used.size / WORK.length;
   time = Math.min(goal, time + dt / (PER_STEP * WORK.length));
   if (time >= 1 && !lampReady) {

@@ -504,7 +504,7 @@ function stepVerses(now) {
   then?.(now); // the scene may wait for the line to be up (Old Entrance goes in through the door after it)
 }
 
-// a scene's update() can return one of these: { verse }, { caption }, { hint }, { look }, { view }, { to, toward }
+// a scene's update() can return one of these: { verse }, { caption }, { hint }, { look }, { view }, { fly }, { to, toward }
 function sceneEvent(e) {
   if (e.verse) verseQueue.push({ key: active, verse: e.verse, time: e.time, hold: e.hold, then: e.then });
   if (e.caption) showCaption(e.caption);
@@ -530,6 +530,23 @@ function sceneEvent(e) {
     if (mode === "photo") setModel(modelMode);
     goTo(e.view, false, 2400);
     frame.hidden = true;
+  }
+  // glide to a camera pose of the scene's own: { fly: { pos, target } } (the studio moves from one thing to the next)
+  if (e.fly) {
+    stopIntro();
+    if (mode === "photo") setModel(modelMode);
+    frame.hidden = true;
+    current = null;
+    viewBox.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+    controls.enableDamping = false; // drop any leftover spin from a drag
+    controls.update();
+    controls.enableDamping = true;
+    tween = {
+      start: performance.now(),
+      dur: 2400,
+      from: { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov },
+      to: { pos: new THREE.Vector3(...e.fly.pos), target: new THREE.Vector3(...e.fly.target), fov: camera.fov },
+    };
   }
   // on to another scene, by way of its title card (moving in toward a point first, if it names one)
   if (e.to && e.toward) goInto(e.to, new THREE.Vector3(...e.toward));

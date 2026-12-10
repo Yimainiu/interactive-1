@@ -78,7 +78,7 @@ export function showPages(name, then = null) {
   book.getBoundingClientRect();
   book.classList.add("open");
 }
-export const showSketches = () => showPages("sketches");
+export const showSketches = (then) => showPages("sketches", then);
 
 export function hideSketches() {
   if (book.hidden) return;

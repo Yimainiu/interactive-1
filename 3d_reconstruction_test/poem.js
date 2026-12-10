@@ -35,8 +35,8 @@ export const POEM = {
     lines: {
       ravens: { time: "6:30 pm", text: "In the cold, silent studio, we were ravens deep in the night." }, // the whiteboard photos put down
       sketches: { time: "6:50 pm", text: "We drew one more sketch. Then another." },
-      monitor: { time: "9:15 pm", text: "We rebuilt the model, again." },
-      printer: { time: "11:40 pm", text: "The printer hummed through a long job. We waited." },
+      printer: { time: "9:15 pm", text: "We rebuilt the model, again." },
+      monitor: { time: "11:40 pm", text: "The printer hummed through a long job. We waited." },
       lamp: { time: "2:10 am", text: "We were the last light on the floor." },
     },
   },

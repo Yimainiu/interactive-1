@@ -840,7 +840,7 @@ const HOURS = [
 
 // the work on the benches, one thing after another, in this order: each sets the next hour and its words (poem.js)
 const CLOCK = ["6:50 pm", "9:15 pm", "11:40 pm"];
-const WORK = ["sketches", "monitor", "printer"];
+const WORK = ["sketches", "printer", "monitor"];
 // where the camera glides to for each of them, so that nothing stands in front of its dot
 const SEE = {
   sketches: { pos: [0.2, 1.95, -0.35], target: [0.5, 1.15, 1.2] },

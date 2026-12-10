@@ -93,7 +93,7 @@ function viewFov(view) {
   return Math.min(THREE.MathUtils.radToDeg(2 * Math.atan(half)), 75);
 }
 
-function goTo(name, instant = false) {
+function goTo(name, instant = false, dur) {
   const view = SCENES[active].views[name];
   current = name;
   viewBox.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
@@ -120,6 +120,7 @@ function goTo(name, instant = false) {
   }
   tween = {
     start: performance.now(),
+    dur,
     from: { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov },
     to,
   };
@@ -494,17 +495,18 @@ const verseQueue = [];
 let verseAt = -Infinity;
 function stepVerses(now) {
   if (!verseQueue.length || now - verseAt < VERSE_GAP) return;
-  const { key, verse, time, hold } = verseQueue.shift();
+  const { key, verse, time, hold, then } = verseQueue.shift();
   const v = POEM[key].lines[verse];
   const at = time || v.time;
   showCaption({ time: at, line: v.text, hold });
   addVerse(key, verse, at, v.text);
   verseAt = now;
+  then?.(now); // the scene may wait for the line to be up (Old Entrance goes in through the door after it)
 }
 
-// a scene's update() can return one of these: { verse }, { caption }, { hint }, { look }, { to, toward }
+// a scene's update() can return one of these: { verse }, { caption }, { hint }, { look }, { view }, { to, toward }
 function sceneEvent(e) {
-  if (e.verse) verseQueue.push({ key: active, verse: e.verse, time: e.time, hold: e.hold });
+  if (e.verse) verseQueue.push({ key: active, verse: e.verse, time: e.time, hold: e.hold, then: e.then });
   if (e.caption) showCaption(e.caption);
   if (e.hint) hint.textContent = e.hint;
   // turn to look at a point, unless it is already well inside the picture
@@ -521,6 +523,13 @@ function sceneEvent(e) {
         to: { pos: camera.position.clone(), target: new THREE.Vector3(...e.look), fov: camera.fov },
       };
     }
+  }
+  // glide to one of the scene's views, without its photo frame (Old Entrance moves up to the door)
+  if (e.view && SCENES[active].views[e.view]) {
+    stopIntro();
+    if (mode === "photo") setModel(modelMode);
+    goTo(e.view, false, 2400);
+    frame.hidden = true;
   }
   // on to another scene, by way of its title card (moving in toward a point first, if it names one)
   if (e.to && e.toward) goInto(e.to, new THREE.Vector3(...e.toward));

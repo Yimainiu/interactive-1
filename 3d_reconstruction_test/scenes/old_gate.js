@@ -249,33 +249,37 @@ function buildBuilding() {
 /* ==================================================================
    ENTRY: the first stanza, played at the door
    The glowing dot starts on the door. Click it: "The first time, I
-   came in through this door.", and the dot moves to the card reader.
+   came in through this door.", the camera glides up to the Entrance
+   view (the first time only), and the dot moves to the card reader.
    The reader opens the scanned ID card; close it: "Hello, CCA.", and
    the dot is back on the door. Click the door again:
    "I did not know yet how long the afternoon would be.", and a few
-   seconds later the camera moves in through the door to the studio.
+   seconds after that line is up the camera moves in through the door
+   to the studio.
 ================================================================== */
 
 const events = []; // handed to the page by update(), one a frame
 const said = new Set(); // the poem's lines said this visit (poem.js)
-const IN_AFTER = 6500; // ms from the last line to going in through the door
-let goingIn = 0; // when the last line was said, or 0
+const IN_AFTER = 3500; // ms from the last line coming up on screen to going in through the door
+let goingIn = 0; // when the last line came up on screen, or 0
+let doorDone = false; // the last line has been asked for (it may still be waiting its turn)
 
-function say(key) {
+function say(key, then) {
   if (said.has(key)) return;
   said.add(key);
-  events.push({ verse: key });
+  events.push({ verse: key, then });
 }
 
-function clickDoor(now) {
-  if (goingIn) return;
+function clickDoor() {
+  if (doorDone) return;
   if (!said.has("first")) {
     say("first");
+    events.push({ view: "entrance" }); // up to the door, close enough to see the reader
     showDoorDot(said.has("hello")); // on to the reader, unless the card has been seen already
   } else if (said.has("hello")) {
-    say("door");
+    doorDone = true;
     entry.doorway.userData.dot.visible = false;
-    goingIn = now;
+    say("door", (now) => (goingIn = now)); // the wait starts once the line is up
   }
 }
 
@@ -706,11 +710,12 @@ export default {
     said.clear();
     events.length = 0;
     goingIn = 0;
+    doorDone = false;
   },
 
   // a click that wasn't the ID card: the door, perhaps
   click(hit, ray, picked) {
-    if (picked?.action === "door") clickDoor(performance.now());
+    if (picked?.action === "door") clickDoor();
   },
 
   // called every frame

@@ -1,0 +1,773 @@
+/* same palette as the home page */
+:root {
+  --paper: #f6eee9;
+  --coral: #e08a6a;
+  --ink: #24120c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ---------- text + buttons on top of the 3D scene ---------- */
+
+#info,
+#controls {
+  position: fixed;
+  max-width: 20rem;
+  padding: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+}
+
+/* the poem's panel top left, the controls bottom right */
+#info {
+  top: 16px;
+  left: 16px;
+}
+
+#controls {
+  right: 16px;
+  bottom: 16px;
+}
+
+/* the panel's fold button sits in its top right corner, level with "Scene" */
+#controls-toggle {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* folded: only the button is left, as a small tab in the corner */
+#controls.folded {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+#controls.folded > :not(#controls-toggle) {
+  display: none;
+}
+
+#controls.folded #controls-toggle {
+  position: static;
+  padding: 0.4rem 0.7rem;
+  background: var(--paper);
+}
+
+#controls.folded #controls-toggle:hover,
+#controls.folded #controls-toggle:focus-visible {
+  background: var(--coral);
+}
+
+#home {
+  color: inherit;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+#home::before {
+  content: "← ";
+}
+
+#home:hover,
+#home:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+h1 {
+  margin: 0.6rem 0 0.4rem;
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+/* ---------- the poem in the top left panel, filling in as you go ---------- */
+
+/* it scrolls once it is long; with the controls folded away it has most of the window */
+/* the controls are over on the right, so the poem can run most of the way down the window */
+#poem {
+  max-height: calc(100vh - 12rem);
+  margin-top: 0.7rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.stanza + .stanza {
+  margin-top: 0.9rem;
+}
+
+/* "I. Old Entrance", and under it the hour and stage */
+.stanza-head {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.stanza-stage {
+  margin: 0.1rem 0 0.35rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+}
+
+.verse {
+  margin: 0 0 0.3rem;
+  font-family: "Didot", "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 1rem;
+  line-height: 1.35;
+  transition: opacity 1.2s ease, transform 1.2s ease;
+}
+
+.verse.fresh {
+  opacity: 0;
+  transform: translateY(0.3em);
+}
+
+.verse-time {
+  margin-right: 0.5em;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+/* "Goodbye, CCA." */
+.verse.closing {
+  margin-top: 0.6rem;
+  font-style: italic;
+}
+
+h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* rows of scene and view buttons */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+
+button {
+  padding: 0.4rem 0.7rem;
+  background: none;
+  border: 1px solid var(--ink);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: var(--coral);
+}
+
+button.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* show / hide checkboxes, two per row */
+#layers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.8rem;
+}
+
+label {
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+label input {
+  accent-color: var(--ink);
+}
+
+#hint {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  margin: 0;
+  font-size: 1rem;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* a line of the poem, low in the middle: the hour, then a few words */
+#caption {
+  position: fixed;
+  left: 50%;
+  bottom: 11vh;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: min(46rem, calc(100vw - 32px)); /* a long line wraps onto two, rather than running edge to edge */
+  margin: 0;
+  padding: 0.7rem 1.4rem 0.8rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-family: "Didot", "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 0.6rem);
+  transition: opacity 1.2s ease, transform 1.2s ease;
+  pointer-events: none;
+}
+
+#caption.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.caption-time {
+  font-size: 0.72rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+}
+
+.caption-line {
+  font-size: 1.15rem;
+  font-style: italic;
+}
+
+.caption-time:empty,
+.caption-line:empty {
+  display: none;
+}
+
+/* over a dark picture (the studio at night) the loose text turns pale */
+body.dark #hint {
+  color: var(--paper);
+}
+
+body.dark #frame {
+  border-color: var(--paper);
+  box-shadow: 0 0 0 100vmax rgb(12 12 20 / 0.5);
+}
+
+/* ---------- photo frame ---------- */
+
+#frame {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  border: 1px solid var(--ink);
+  /* dims everything outside the photo's crop */
+  box-shadow: 0 0 0 100vmax rgb(246 238 233 / 0.55);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+#frame[hidden],
+#photo[hidden] {
+  display: none;
+}
+
+#frame-label,
+#photo-label {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  padding: 0.3rem 0.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* the real photo: fades in on top, then away to show the model behind it */
+#photo {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  /* plain paper around the photo while it is up */
+  box-shadow: 0 0 0 100vmax var(--paper);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+#photo.show {
+  opacity: 1;
+}
+
+/* the slower fade-out reveals the model */
+#photo:not(.show) {
+  transition-duration: 1.2s;
+}
+
+#photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- 3D scan pop-up ---------- */
+
+#viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(36 18 12 / 0.45);
+}
+
+#viewer[hidden] {
+  display: none;
+}
+
+.viewer-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  height: min(640px, 100%);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+}
+
+#viewer-canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+#viewer-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+  background: var(--paper);
+}
+
+#viewer-status {
+  position: absolute;
+  top: 45%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.viewer-text {
+  padding: 0.9rem 1rem 1rem;
+  border-top: 1px solid var(--ink);
+}
+
+.viewer-text h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.viewer-text p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.viewer-text .viewer-hint {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  opacity: 0.65;
+}
+
+/* ---------- the studio's sketches ---------- */
+
+#sketchbook {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(36 18 12 / 0);
+  transition: background 0.6s ease;
+}
+
+#sketchbook.open {
+  background: rgb(36 18 12 / 0.72);
+}
+
+#sketchbook[hidden] {
+  display: none;
+}
+
+.sketchbook-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  width: min(1000px, 100%);
+}
+
+/* a page is about 1.55 times as wide as it is tall; keep the pile inside the screen */
+.sketch-pile {
+  position: relative;
+  width: min(100%, calc((100vh - 11rem) * var(--aspect, 1.546)));
+  aspect-ratio: var(--aspect, 1.546);
+  cursor: pointer;
+}
+
+.sketch {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(36 18 12 / 0.25), 0 10px 30px rgb(36 18 12 / 0.35);
+  transform: translateY(40vh) rotate(calc(var(--r) * 3));
+  opacity: 0;
+  transition: transform 0.45s ease, opacity 0.45s ease;
+}
+
+/* the pages land one after another, as if dropped onto the desk */
+#sketchbook.open .sketch {
+  transform: rotate(var(--r));
+  opacity: 1;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.25, 1) var(--d), opacity 0.4s ease var(--d);
+}
+
+/* the top page slides off to the side, then goes under the pile */
+#sketchbook.open .sketch.leaving {
+  transform: translateX(70%) rotate(8deg);
+  opacity: 0;
+  transition: transform 0.45s ease-in, opacity 0.45s ease-in;
+}
+
+.sketch img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sketch-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+  background: var(--paper);
+}
+
+.sketch-caption,
+.sketch-hint {
+  margin: 0;
+  color: var(--paper);
+  text-align: center;
+}
+
+.sketch-caption {
+  padding: 0 2.6rem; /* clear of the close button */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 1.2rem;
+  font-size: 1rem;
+}
+
+.sketch-title {
+  font-style: italic;
+}
+
+.sketch-date,
+.sketch-count {
+  font-size: 0.75rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.sketch-hint {
+  font-size: 0.72rem;
+  opacity: 0.65;
+}
+
+/* ---------- scene title card ---------- */
+
+#slate {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 16px;
+  background: #fff;
+  color: #000;
+  font-family: "Didot", "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif;
+  text-align: center;
+  opacity: 0;
+  overflow: hidden;
+  isolation: isolate; /* keeps the photo (z-index -1) behind the type but above the page */
+  transition: opacity 0.7s ease;
+}
+
+#slate.show {
+  opacity: 1;
+}
+
+/* page load: the white card is up from the first frame, so the page never flashes */
+#slate.instant {
+  opacity: 1;
+  transition: none;
+}
+
+/* the slower fade-out opens on the new scene */
+#slate:not(.show) {
+  transition-duration: 1.1s;
+}
+
+#slate[hidden] {
+  display: none;
+}
+
+/* between scenes with no title card: only the white, nothing drawn on it */
+#slate.blank > * {
+  display: none;
+}
+
+/* the next scene's photo behind the type: pale, grey, slowly pushing in */
+.slate-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: center / cover no-repeat;
+  filter: grayscale(0.85) contrast(0.9);
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 1.2s ease 0.2s, transform 4.5s ease-out;
+}
+
+#slate.show .slate-photo {
+  opacity: 0.32;
+  transform: scale(1.12);
+}
+
+.slate-rule {
+  width: 0;
+  height: 1px;
+  background: #000;
+  transition: width 1.6s ease 0.4s;
+}
+
+#slate.show .slate-rule {
+  width: min(18rem, 60vw);
+}
+
+.slate-number {
+  margin: 0;
+  font-size: clamp(0.75rem, 1.6vw, 0.95rem);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  text-wrap: balance; /* "Afternoon – Arrival & First Day" breaks into two even lines on a phone */
+}
+
+@media (max-width: 600px) {
+  .slate-number {
+    letter-spacing: 0.3em;
+  }
+}
+
+.slate-title {
+  margin: 0;
+  font-size: clamp(2.6rem, 8vw, 5.5rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  opacity: 0;
+  transform: translateY(0.3em);
+  transition: opacity 1s ease 0.5s, transform 1.4s ease 0.5s, letter-spacing 2.6s ease 0.5s;
+}
+
+#slate.show .slate-title {
+  opacity: 1;
+  transform: none;
+  letter-spacing: 0.12em;
+}
+
+.slate-line {
+  margin: 0;
+  max-width: 30rem; /* a longer line wraps into two even lines, inside the rules */
+  font-size: clamp(0.85rem, 1.8vw, 1.05rem);
+  font-style: italic;
+  text-wrap: balance;
+  opacity: 0;
+  transition: opacity 1s ease 1.1s;
+}
+
+#slate.show .slate-line {
+  opacity: 1;
+}
+
+/* a scene's card: its hour and stage is the big line, its place the small spaced one under it
+   (the goodbye card keeps the usual sizes) */
+#slate:not(.farewell) .slate-number {
+  max-width: 92vw;
+  font-size: clamp(1.7rem, 4.4vw, 3.3rem);
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  text-transform: none;
+}
+
+#slate:not(.farewell) .slate-title {
+  font-size: clamp(1rem, 2.3vw, 1.5rem);
+  letter-spacing: 0.4em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/* leaving the main gate: the panels fade while the scene falls away */
+#info,
+#controls,
+#hint {
+  transition: opacity 1.2s ease, color 1.2s ease;
+}
+
+body.ending #info,
+body.ending #controls,
+body.ending #hint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* the goodbye card sits on the same paper as the empty scene, with no photo */
+#slate.farewell {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+#slate.farewell .slate-rule {
+  background: var(--ink);
+}
+
+#slate .slate-number:empty,
+#slate .slate-line:empty {
+  display: none;
+}
+
+.slate-again {
+  margin-top: 1.2rem;
+  font-family: Arial, Helvetica, sans-serif;
+  opacity: 0;
+  transition: opacity 1s ease 2.4s;
+}
+
+#slate.show .slate-again {
+  opacity: 1;
+}
+
+.slate-again[hidden] {
+  display: none;
+}
+
+/* phones: keep the panels small so the model stays visible */
+@media (max-width: 600px) {
+  #info,
+  #controls {
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    padding: 0.75rem;
+  }
+
+  /* folded, it is just the small button, in the bottom right corner */
+  #controls.folded {
+    left: auto;
+    padding: 0;
+  }
+
+  /* phones: the poem's lines come at the top of the screen instead (#caption), so the panel stays small */
+  #poem,
+  #hint {
+    display: none;
+  }
+
+  /* the poem's line goes under the title, clear of the buttons */
+  #caption {
+    top: 5.5rem;
+    bottom: auto;
+  }
+
+  h1 {
+    margin: 0.4rem 0 0;
+    font-size: 1.25rem;
+  }
+
+  #controls h3 {
+    margin-bottom: 0.35rem;
+  }
+
+  .buttons {
+    gap: 0.3rem;
+    margin-bottom: 0.5rem;
+  }
+
+  button {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.78rem;
+  }
+
+  #layers label {
+    font-size: 0.78rem;
+  }
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>[Tong] Five Years in A Day</title>
+    <link rel="stylesheet" href="p4_five_years_in_a_day.css" />
+    <!-- three.js comes from a CDN, so there is nothing to install -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <!-- frame that shows up when the camera sits where a photo was taken -->
+    <div id="frame" hidden><span id="frame-label"></span></div>
+
+    <!-- the real photo, shown first every time you switch scenes -->
+    <div id="photo" hidden>
+      <img alt="Photo the scene was rebuilt from" />
+      <span id="photo-label"></span>
+    </div>
+
+    <!-- pop-up for 3D-scanned objects: click a marked object in the scene -->
+    <div id="viewer" hidden>
+      <div class="viewer-box" role="dialog" aria-labelledby="viewer-title">
+        <button id="viewer-close" aria-label="Close">×</button>
+        <canvas id="viewer-canvas"></canvas>
+        <span id="viewer-status"></span>
+        <div class="viewer-text">
+          <h2 id="viewer-title"></h2>
+          <p id="viewer-note"></p>
+          <p class="viewer-hint">Drag to turn · scroll to zoom · Esc to close</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- pages from the sketchbook, laid out when you use the sketches in the studio -->
+    <div id="sketchbook" hidden>
+      <div class="sketchbook-box" role="dialog" aria-label="Sketches">
+        <button class="sketch-close" aria-label="Put the sketches down">×</button>
+        <p class="sketch-caption">
+          <span class="sketch-title"></span>
+          <span class="sketch-date"></span>
+          <span class="sketch-count"></span>
+        </p>
+        <div class="sketch-pile"></div>
+        <p class="sketch-hint">Click the page for the next one · Esc to put them down</p>
+      </div>
+    </div>
+
+    <!-- title card shown when you walk through a door into another scene -->
+    <!-- the page loads on it as a plain white screen, which fades away onto scene 1 -->
+    <div id="slate" class="instant" aria-live="polite">
+      <div class="slate-photo"></div>
+      <div class="slate-rule"></div>
+      <p class="slate-number"></p>
+      <h2 class="slate-title"></h2>
+      <p class="slate-line"></p>
+      <div class="slate-rule"></div>
+      <button class="slate-again" hidden>Walk back in</button>
+    </div>
+
+    <header id="info">
+      <a id="home" href="../index.html">Home</a>
+      <h1>Five Years in A Day</h1>
+      <!-- the poem, filling in line by line as you go (poem.js); filled in by the script -->
+      <div id="poem" aria-live="polite"></div>
+    </header>
+
+    <nav id="controls" class="folded">
+      <!-- folds the panel away to a small tab, and back; it starts folded -->
+      <button id="controls-toggle" aria-expanded="false" aria-controls="controls">Show controls</button>
+      <h3>Scene</h3>
+      <div id="scenes" class="buttons">
+        <button data-scene="gate">1 · Old Entrance</button>
+        <button data-scene="studio">2 · ID Studio</button>
+        <button data-scene="main">3 · Main Gate</button>
+      </div>
+      <h3>Display</h3>
+      <div id="modes" class="buttons">
+        <button data-mode="photo">Photo</button>
+        <button data-mode="lowpoly" class="active">Low-poly</button>
+        <button data-mode="wire">Wireframe</button>
+      </div>
+      <h3>Style</h3>
+      <!-- one button per way of painting the picture, filled in by the script -->
+      <div id="styles" class="buttons"></div>
+      <h3>View</h3>
+      <!-- views and layers are filled in by the script for the scene on screen -->
+      <div id="views" class="buttons"></div>
+      <h3>Show</h3>
+      <div id="layers"></div>
+    </nav>
+
+    <!-- a line of the poem: an hour and a few words, shown by a scene as time passes -->
+    <p id="caption" aria-live="polite"><span class="caption-time"></span><span class="caption-line"></span></p>
+
+    <p id="hint">Drag to orbit · scroll to zoom · right-drag to pan</p>
+
+    <script type="module" src="p4_five_years_in_a_day.js"></script>
+  </body>
+</html>

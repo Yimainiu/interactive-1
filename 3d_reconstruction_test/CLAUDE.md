@@ -2,6 +2,8 @@
 
 这个文件只管 `3d_reconstruction_test/` 文件夹。仓库里的其他练习和项目不按这里的规则来。
 
+> **已存档。** 这个练习已经复制成项目 `p4_five_years_in_a_day/`（主页 PROJECTS 里的 "P4: Five Years in A Day"）。**以后的修改都改 P4，不要再改这个文件夹。** 这里保留的是复制时（Update114）的样子；`Space Media/` 原始素材只放在这里，P4 的 CLAUDE.md 会指过来。
+
 ## 项目名称
 
 **Five Years in A Day**

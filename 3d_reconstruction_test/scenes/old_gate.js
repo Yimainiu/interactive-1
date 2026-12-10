@@ -260,7 +260,7 @@ function buildBuilding() {
 
 const events = []; // handed to the page by update(), one a frame
 const said = new Set(); // the poem's lines said this visit (poem.js)
-const IN_AFTER = 3500; // ms from the last line coming up on screen to going in through the door
+const IN_AFTER = 2500; // ms from the last line coming up on screen to going in through the door
 let goingIn = 0; // when the last line came up on screen, or 0
 let doorDone = false; // the last line has been asked for (it may still be waiting its turn)
 

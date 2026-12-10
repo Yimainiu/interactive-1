@@ -10,7 +10,7 @@ import { POEM } from "./poem.js";
 import { addMarkers, pulseMarkers, pick, openScan, closeScan, isOpen, renderViewer } from "./scans.js";
 
 /* ------------------------------------------------------------------
-   Before the Sun Rises (folder: 3d_reconstruction_test)
+   Five Years in A Day (folder: 3d_reconstruction_test)
    Low-poly scenes rebuilt from photos. Switching scenes first shows
    the photo, then fades it away to reveal the model from the same
    camera position. The panel switches between the photo, the

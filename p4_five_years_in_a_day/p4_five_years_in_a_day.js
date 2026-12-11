@@ -10,15 +10,15 @@ import { POEM } from "./poem.js";
 import { addMarkers, pulseMarkers, pick, openScan, closeScan, isOpen, renderViewer } from "./scans.js";
 
 /* ------------------------------------------------------------------
-   Five Years in A Day (folder: p4_five_years_in_a_day; copied from 3d_reconstruction_test)
-   Low-poly scenes rebuilt from photos. Switching scenes first shows
-   the photo, then fades it away to reveal the model from the same
-   camera position. The panel switches between the photo, the
-   low-poly model and its wireframe, and hides groups of objects.
+   Five Years in a Day (folder: p4_five_years_in_a_day; copied from 3d_reconstruction_test)
+   Low-poly scenes rebuilt from photos. The panel switches between
+   the photo, the low-poly model and its wireframe, and hides groups
+   of objects.
    Every scene has its own weather and hour (its `mood`), drawn by
    atmosphere.js: rain, dusk falling into night, early morning.
    The panel also picks the style the picture is painted in
-   (styles/): on paper, as a watercolour, in oils, or under water.
+   (styles/): on paper, as a watercolour, in oils, under water, or as
+   a mosaic of small watercolour dabs.
 ------------------------------------------------------------------- */
 
 // scene 1, scene 2, ... in button order

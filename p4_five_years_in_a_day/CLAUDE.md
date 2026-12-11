@@ -1,15 +1,15 @@
-# P4: Five Years in A Day
+# P4: Five Years in a Day
 
 这个文件只管 `p4_five_years_in_a_day/` 文件夹。仓库里的其他练习和项目不按这里的规则来。
 
-这个项目是从练习 `3d_reconstruction_test/`（主页 EXERCISE 里的 "3D Reconstruction Test"）复制出来的，放在主页 PROJECTS 里，链接文字是 "P4: Five Years in A Day"。**以后只改这个文件夹**，`3d_reconstruction_test/` 留作存档，不再改动。
+这个项目是从练习 `3d_reconstruction_test/`（主页 EXERCISE 里的 "3D Reconstruction Test"）复制出来的，放在主页 PROJECTS 里，链接文字是 "P4: Five Years in a Day"。**以后只改这个文件夹**，`3d_reconstruction_test/` 留作存档，不再改动。
 
 ## 项目名称
 
-**Five Years in A Day**
+**Five Years in a Day**
 An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 
-网页标题和左上角面板用的是正式名称 "Five Years in A Day"（原来叫 "Before the Sun Rises"）。
+网页标题和左上角面板用的是正式名称 "Five Years in a Day"（原来叫 "Before the Sun Rises"）。
 
 整个作品是一首现代诗，分三节，一幕一节（全文在 `poem.js`）：I. Old Entrance（下午，入学第一天），II. ID Studio（深夜，大学中段），III. Main Gate（清晨，离开与毕业）。人称从 I 到 we 再回到 I，全用过去时；"Hello, CCA." 和 "Goodbye, CCA." 一首一尾。
 
@@ -27,7 +27,7 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 
 ## 文件结构
 
-- `p4_five_years_in_a_day.html`：页面结构和左侧面板，包括 Scene、Display、Style、View、Show。控制面板在页面**右下角**（左上角是诗的面板，右下原来的操作提示 `#hint` 挪到了左下角，字号 1rem）。面板右上角的 Hide 按钮（`#controls-toggle`）可以把面板收成右下角的一个 "Show controls" 小按钮。面板默认是收起的；看的人展开过，就记在浏览器的 localStorage 里（`controls-open`），下次打开还是展开。three.js 通过 importmap 从 CDN 加载，不需要安装任何东西。
+- `p4_five_years_in_a_day.html`：页面结构和右下角的控制面板，包括 Scene、Display、Style、View、Show。控制面板在页面**右下角**（左上角是诗的面板，右下原来的操作提示 `#hint` 挪到了左下角，字号 1rem）。面板右上角的 Hide 按钮（`#controls-toggle`）可以把面板收成右下角的一个 "Show controls" 小按钮。面板默认是收起的；看的人展开过，就记在浏览器的 localStorage 里（`controls-open`），下次打开还是展开。three.js 通过 importmap 从 CDN 加载，不需要安装任何东西。
 - `p4_five_years_in_a_day.js`：主程序，负责渲染器、相机、视角切换、照片和模型的切换、面板，以及按场景的要求跳到下一个场景（`{ to, toward }`，见"场景文件的约定"）。
 - `p4_five_years_in_a_day.css`：样式。
 - 开场：页面加载时是一张白屏（`#slate` 带 `instant`），场景建好后白屏直接淡出到第 1 幕（`openOn()`），没有项目名页，也没有第 1 幕的标题卡（这两页已删掉）。只写场景的链接（如 `#studio`）直接进那一幕；带视角的链接（如 `#gate/entrance`）连淡出也跳过，直接停在那个视角。进第 2、3 幕（从门进工作室、工作室入夜后去正门，或点场景按钮）也只是一片白淡入淡出，没有文字、横线和照片（`#slate` 带 `blank` 时里面的东西全部隐藏）。只剩结局的 "Goodbye, CCA." 卡。
@@ -50,8 +50,8 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 - `scenes/main_gate.js`：场景 3 · Main Gate。天色随着诗一步步亮起来，和工作室一步步变黑相反（文件里的 DAWN 部分：`HOURS` 四档——黎明前、曙光、天亮、清晨，`stepDawn()` 每出一句诗往前走一步，每步约 4.5 秒，太阳也从地平线附近升到原来的高度；最暗时 `mood.dark` 为 true；进场和 "Walk back in" 都回到黎明前，见 `startDawn()`）。小树和花坛里的草会轻轻晃动（`stir()`）；这一幕没有其他人，也没有旗子（People & flags 图层已删掉）。围栏上有一扇可以走出去的门。院子里有一个可以点击移动的小人（白斗篷、深蓝长袍），会绕开花坛等障碍物，障碍物用 `blocked()` 登记；点铺地随时都能走，但诗只由光点推进。这一节没有 `open`，五句诗由一个接一个的光点引出（文件里的 THE POEM'S LAST STANZA 部分，同一时间只有一个光点）：
   1. 小人头顶的光点（`userData.marker`，每帧跟着它移动）：出 6:05 "Morning came. The ravens had scattered into the light; …"（`dove`），然后地上出现第一个光点。
   2. 地上的光点 `SPOTS.letgo`（约 (7, 2)，小人起点前方、花坛东侧）：点它就出 6:10 "I let it go. The scars would heal."，小人走过去；走到后出现下一个光点。这样看的人也知道地面可以点。
-  3. `SPOTS.rising`（约 (7.5, −9)，木结构楼的楼角前）：小人走到后，右边的木结构楼（`buildTimber()`，整栋放在一个组里，原来藏在地面下）才升起来，约 4 秒升到位（`RISE`、`stepTimber()`，由 `rising.wanted` 触发，不再是"走近 5 米"），同时出 6:15 "Behind us, something new was already rising."；升到位后出现下一个光点。
-  4. `SPOTS.name`（约 (−7, −9)，主楼玻璃上校名的正下方）：点它镜头用 2.4 秒转到正对校名的位置（`SEE.name`，整个校名在诗的面板右边），小人走过去；走到后玻璃上的 "CCA" 和 "California College of the Arts"（同一张贴图 `nameSheet`）用 2 秒淡出（`NAME.fade`），然后出 6:25 "The marks we left would fade, a little more each year."；2.6 秒后（`NAME.gateAfter`）镜头转向大门（`SEE.gate`），门口出现光点。
+  3. `SPOTS.rising`（约 (7.5, −9)，木结构楼的楼角前）：小人走到后，右边的木结构楼（`buildTimber()`，整栋放在一个组里，原来藏在地面下）才升起来，约 4 秒升到位（`RISE`、`stepTimber()`，由 `rising.wanted` 触发，不再是"走近 5 米"），同时出 6:15 "Behind me, something new was already rising."；升到位后出现下一个光点。
+  4. `SPOTS.name`（约 (−7, −9)，主楼玻璃上校名的正下方）：点它镜头用 2.4 秒转到正对校名的位置（`SEE.name`，整个校名在诗的面板右边），小人走过去；走到后玻璃上的 "CCA" 和 "California College of the Arts"（同一张贴图 `nameSheet`）用 2 秒淡出（`NAME.fade`），然后出 6:25 "The marks I left would fade, a little more each year."；2.6 秒后（`NAME.gateAfter`）镜头转向大门（`SEE.gate`），门口出现光点。
   5. 门口的光点（`GATE_DOT`）：点它（或点门、点围栏外的街道）小人走出门，走到门口时出 6:30 "The sun had risen; it was time to leave."。门口光点出现之前，点门和街道都没有反应（`gateOpen`）。
   地上的光点是不可见、点不到的空物体（`buildSpots()`，`action` 为 `dot:<名字>`），只有光点本身能点；小人走向光点途中如果被点去别处，光点会重新出现。时间按出现的先后取 `CLOCK`，门口那句固定 6:30。小人走出门后进入结局：场景先变成 wireframe，再从院子中间向外破碎散开，最后显示 "Goodbye, CCA."；点 "Walk back in"（`reset()`）后小人回到起点，楼沉回地下，校名恢复，天回到黎明前，从头开始。左下角提示是 "Click the glowing dots · click the paving to walk · drag to orbit"。
 - `photos/`：网页上实际用到的参考照片，已经压缩过。
@@ -65,11 +65,11 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
 - `title`、`card`：切换场景时显示的标题卡片，文字都从 `poem.js` 取。不写 `card`（也不写 `intro`）的场景，切换过来时只有一片白淡入淡出（白屏只停 0.4 秒，`BLANK_HOLD`）：现在三个场景都没有 `card`，各节的第一句（如 "In the cold, silent studio…"）只出现在左上角的诗里。下面关于 `card.number` / `card.title` 的说明和 CSS 留着，以后哪一幕想恢复标题卡时用。`card.number` 是标题上方那行小字，写的是时刻和这一幕的阶段：Old Entrance 是 "Afternoon – Arrival & First Day"，ID Studio 是 "Night – The Middle Years"（大学的中段），Main Gate 是 "Morning – Leave & Graduation"。`card.line` 是这一节诗的第一句。场景标题卡上，`card.number`（时刻 – 阶段）是大字，`card.title`（地点）是下面一行小号大写、字距很宽的字（CSS 里 `#slate:not(.farewell)` 那两条）；结局卡不受影响。
 - `layers: [{ key, label }]`：对应面板 Show 下面的复选框。物体建在 `layers.<key>` 里就能被这个复选框开关。要删掉一个选项，就把这一项和所有用到它的代码一起删掉。
 - `views`：相机视角。带 `photo` 的视角会对准原照片的拍摄位置，`fov` 和 `aspect` 按相机参数设置。选中带 `photo` 的视角时画面上会出现照片取景框（`#frame`，右上角写 "Model · IMG_xxxx"）；但切换进场景时不显示这个框（即使停在 ID Studio 的 Windows 这种照片视角上），只有在 View 里点这个视角时才出现。
-- `intro`（可选）：切换到这个场景时先显示哪个视角的照片，再淡出到模型（标题卡背景也用这张照片）。`start`：进入场景后镜头停在哪个视角，不写就停在 `intro`。不写 `intro` 的场景切换过来时不显示照片，直接停在 `start`，标题卡也没有背景照片：Old Entrance 就是这样（原来的 Drone 视角和它的无人机照片已删掉），它的视角是 Street（默认，从停车场两辆皮卡之间正对亮着的门）、Entrance（站在门口人行道上，对准手机照片 IMG_4594，Photo 模式显示这张照片）、Overview、Plan。Main Gate 也不再有 `intro`（它的 Drone 视角还在，只是不再用作转场照片），`start` 是 `walk`（站在院子里，左边是 CCA 的玻璃立面，前方是围栏和门）。
+- `intro`（可选）：切换到这个场景时先显示哪个视角的照片，再淡出到模型（标题卡背景也用这张照片）。`start`：进入场景后镜头停在哪个视角，不写就停在 `intro`。不写 `intro` 的场景切换过来时不显示照片，直接停在 `start`，标题卡也没有背景照片：Old Entrance 就是这样（原来的 Drone 视角和它的无人机照片已删掉），它的视角是 Street（默认，从停车场两辆皮卡之间正对亮着的门）、Entrance（站在门口人行道上，对准手机照片 IMG_4594，Photo 模式显示这张照片）、Overview、Plan。Main Gate 也不再有 `intro`（它的 Drone 视角和无人机照片也已删掉，视角是 Courtyard、Garden、Walk、Overview、Plan），`start` 是 `walk`（站在院子里，左边是 CCA 的玻璃立面，前方是围栏和门）。
 - `build()`：先调用 `reseed(n)`，再按顺序构建场景。场景自己建灯光。
 - `mood`：这个场景的天气，交给 `atmosphere.js`（再由当前的画法去画，见下面"画法的约定"）。包括 `sky`（`top` / `horizon` / `ground` 三个颜色）、`fog`（`color`、`near`、`far`，以及 `ref`：这组雾是按相机离目标多远调的，拉远时雾会自动后退）、`grade`（`tint`、`saturation`、`grain`、`vignette`）和 `dark`（画面很暗时设为 true，页面上的散字会变成浅色）。场景可以在运行中改这个对象（工作室就是这样从傍晚变到夜里）。
-- 可选项：`ambience: { sound, layer }`（场景在屏幕上时播放的环境声；写了 `layer` 就只在这个图层打开时播放）；`hint`（右下角提示文字）；`enter()`（每次场景出现在屏幕上时调用）；`click(hit, ray, picked)`（点到的不是扫描物体时调用，`picked.action` 是点到的物体的 `userData.action`）；`update(camera, now)`（每帧调用）；`ending`（结局的镜头、消解中心和标题）；`reset()`（点 "Walk back in" 后复原）。
-- `update()` 的返回值：`"leave"` 让主程序播放结局；也可以返回一个事件对象，一帧一个：`{ verse: "<key>", time, hold, then }`（念 `poem.js` 里这一节 `lines` 的某一句：显示在字幕里，同时加进左上角的诗；`time` 不写就用诗里的默认时间，工作室按点东西的先后给时间；`then(now)` 可选，这句真正出现时调用）、`{ caption: { time, line } }`（只显示字幕，不进诗）、`{ hint }`（换右下角提示）、`{ look: [x, y, z] }`（如果这个点不在画面里，镜头转过去）、`{ view: "<视角名>" }`（镜头用 2.4 秒飞到这个视角，不显示照片取景框）、`{ fly: { pos, target } }`（镜头用 2.4 秒飞到场景自己给的位置，不属于面板上的任何视角）、`{ to: "main" }`（经过标题卡跳到另一个场景），加上 `toward: [x, y, z]` 时镜头先往这个点推近（Old Entrance 进门就是这样）。
+- 可选项：`ambience: { sound, layer }`（场景在屏幕上时播放的环境声；写了 `layer` 就只在这个图层打开时播放）；`hint`（左下角提示文字）；`enter()`（每次场景出现在屏幕上时调用）；`click(hit, ray, picked)`（点到的不是扫描物体时调用，`picked.action` 是点到的物体的 `userData.action`）；`update(camera, now)`（每帧调用）；`ending`（结局的镜头、消解中心和标题）；`reset()`（点 "Walk back in" 后复原）。
+- `update()` 的返回值：`"leave"` 让主程序播放结局；也可以返回一个事件对象，一帧一个：`{ verse: "<key>", time, hold, then }`（念 `poem.js` 里这一节 `lines` 的某一句：显示在字幕里，同时加进左上角的诗；`time` 不写就用诗里的默认时间，工作室按点东西的先后给时间；`then(now)` 可选，这句真正出现时调用）、`{ caption: { time, line } }`（只显示字幕，不进诗）、`{ hint }`（换左下角提示）、`{ look: [x, y, z] }`（如果这个点不在画面里，镜头转过去）、`{ view: "<视角名>" }`（镜头用 2.4 秒飞到这个视角，不显示照片取景框）、`{ fly: { pos, target } }`（镜头用 2.4 秒飞到场景自己给的位置，不属于面板上的任何视角）、`{ to: "main" }`（经过标题卡跳到另一个场景），加上 `toward: [x, y, z]` 时镜头先往这个点推近（Old Entrance 进门就是这样）。
 - 破碎散开效果在 `lowpoly.js` 的 `dissolvable()`、`shatterable()`、`dissolve` 里。每个三角形是一块碎片，由共用的着色器推动；`dissolve.amount` 从 0 变到 1。
 
 用 `rand()` 的地方顺序很重要。在调用 `rand()` 的代码前面增加或删除东西，后面所有"随机"的树、车的样子都会跟着变。改动时要留意这一点。

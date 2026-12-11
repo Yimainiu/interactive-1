@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>[Tong] Five Years in A Day</title>
+    <title>[Tong] Five Years in a Day</title>
     <link rel="stylesheet" href="p4_five_years_in_a_day.css" />
     <!-- three.js comes from a CDN, so there is nothing to install -->
     <script type="importmap">
@@ -21,7 +21,7 @@
     <!-- frame that shows up when the camera sits where a photo was taken -->
     <div id="frame" hidden><span id="frame-label"></span></div>
 
-    <!-- the real photo, shown first every time you switch scenes -->
+    <!-- the real photo, shown in Photo mode on a view that has one -->
     <div id="photo" hidden>
       <img alt="Photo the scene was rebuilt from" />
       <span id="photo-label"></span>
@@ -43,8 +43,8 @@
 
     <!-- pages from the sketchbook, laid out when you use the sketches in the studio -->
     <div id="sketchbook" hidden>
-      <div class="sketchbook-box" role="dialog" aria-label="Sketches">
-        <button class="sketch-close" aria-label="Put the sketches down">×</button>
+      <div class="sketchbook-box" role="dialog" aria-label="Photos">
+        <button class="sketch-close" aria-label="Close">×</button>
         <p class="sketch-caption">
           <span class="sketch-title"></span>
           <span class="sketch-date"></span>
@@ -55,8 +55,8 @@
       </div>
     </div>
 
-    <!-- title card shown when you walk through a door into another scene -->
-    <!-- the page loads on it as a plain white screen, which fades away onto scene 1 -->
+    <!-- the plain white screen between scenes, and the goodbye card at the end -->
+    <!-- the page loads on it, and it fades away onto scene 1 -->
     <div id="slate" class="instant" aria-live="polite">
       <div class="slate-photo"></div>
       <div class="slate-rule"></div>
@@ -69,7 +69,7 @@
 
     <header id="info">
       <a id="home" href="../index.html">Home</a>
-      <h1>Five Years in A Day</h1>
+      <h1>Five Years in a Day</h1>
       <!-- the poem, filling in line by line as you go (poem.js); filled in by the script -->
       <div id="poem" aria-live="polite"></div>
     </header>

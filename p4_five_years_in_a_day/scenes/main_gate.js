@@ -933,9 +933,9 @@ function stir(now) {
    2. on the paving a few steps ahead: "I let it go…", and the walker
       goes there (this is how you learn the paving can be clicked)
    3. in front of where the timber building stands: the walker goes
-      there, the building rises out of the ground, "Behind us…"
+      there, the building rises out of the ground, "Behind me…"
    4. under the school's name on the CCA glass: the camera turns to it,
-      the walker goes there, the name fades away, "The marks we left…"
+      the walker goes there, the name fades away, "The marks I left…"
    5. at the gate: the walker goes out, "The sun had risen…", and the
       courtyard falls away (the ending)
    Walking anywhere else on the paving still works, but only the dots
@@ -1174,13 +1174,6 @@ export default {
     { key: "neighbours", label: "Neighbours" },
   ],
   views: {
-    // drone camera as solved for frame 57 s of 1.mp4 (16:9, vertical fov 43.1°)
-    drone: {
-      label: "Drone",
-      pos: [25.102, 17.526, 5.843],
-      target: [16.132, 13.215, 4.868],
-      photo: { fov: 43.08, aspect: 16 / 9, name: "1.mp4 · 0:57", src: "photos/main_gate_drone.jpg" },
-    },
     // iPhone 16 Pro at 2x (47 mm) and 3x (66 mm), from the top of the bleachers;
     // placed by fitting the sign, the bed's tree and the bed's corners
     gate: {

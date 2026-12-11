@@ -13,7 +13,7 @@
 ------------------------------------------------------------------- */
 
 export const POEM = {
-  title: "Five Years in A Day",
+  title: "Five Years in a Day",
 
   gate: {
     number: "I.",
@@ -22,7 +22,7 @@ export const POEM = {
     // no line on this card: the stanza starts at the door
     lines: {
       first: { time: "1:40 pm", text: "The first time, I came in through this door." }, // the door's dot, the first time
-      hello: { time: "1:42 pm", text: "“Hello, CCA.”" }, // the ID card's pop-up closes
+      hello: { time: "1:42 pm", text: "Hello, CCA." }, // the ID card's pop-up closes
       door: { time: "1:45 pm", text: "I did not know yet how long the afternoon would be." }, // the door again: then in
     },
   },
@@ -52,8 +52,8 @@ export const POEM = {
         text: "Morning came. The ravens had scattered into the light; soon I would follow, no longer a raven of midnight, but a dove in the first white of dawn.",
       }, // the walker's glowing dot
       letgo: { time: "6:10 am", text: "I let it go. The scars would heal." }, // the first dot on the paving
-      rising: { time: "6:15 am", text: "Behind us, something new was already rising." }, // the timber building comes up
-      marks: { time: "6:25 am", text: "The marks we left would fade, a little more each year." }, // the school's name fades away
+      rising: { time: "6:15 am", text: "Behind me, something new was already rising." }, // the timber building comes up
+      marks: { time: "6:25 am", text: "The marks I left would fade, a little more each year." }, // the school's name fades away
       leave: { time: "6:30 am", text: "The sun had risen; it was time to leave." }, // at the gate
     },
     goodbye: "Goodbye, CCA.", // the last card, and the poem's last line

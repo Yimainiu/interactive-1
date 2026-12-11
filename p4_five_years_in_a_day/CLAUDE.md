@@ -52,7 +52,7 @@ An Interactive Poem — Documenting an Industrial Design Student’s Life at CCA
   2. 地上的光点 `SPOTS.letgo`（约 (7, 2)，小人起点前方、花坛东侧）：点它就出 6:10 "I let it go. The scars would heal."，小人走过去；走到后出现下一个光点。这样看的人也知道地面可以点。
   3. `SPOTS.rising`（约 (7.5, −9)，木结构楼的楼角前）：小人走到后，右边的木结构楼（`buildTimber()`，整栋放在一个组里，原来藏在地面下）才升起来，约 4 秒升到位（`RISE`、`stepTimber()`，由 `rising.wanted` 触发，不再是"走近 5 米"），同时出 6:15 "Behind us, something new was already rising."；升到位后出现下一个光点。
   4. `SPOTS.name`（约 (−7, −9)，主楼玻璃上校名的正下方）：点它镜头用 2.4 秒转到正对校名的位置（`SEE.name`，整个校名在诗的面板右边），小人走过去；走到后玻璃上的 "CCA" 和 "California College of the Arts"（同一张贴图 `nameSheet`）用 2 秒淡出（`NAME.fade`），然后出 6:25 "The marks we left would fade, a little more each year."；2.6 秒后（`NAME.gateAfter`）镜头转向大门（`SEE.gate`），门口出现光点。
-  5. 门口的光点（`GATE_DOT`）：点它（或点门、点围栏外的街道）小人走出门，走到门口时出 6:30 "Before the sun rose, it was time to leave."。门口光点出现之前，点门和街道都没有反应（`gateOpen`）。
+  5. 门口的光点（`GATE_DOT`）：点它（或点门、点围栏外的街道）小人走出门，走到门口时出 6:30 "The sun had risen; it was time to leave."。门口光点出现之前，点门和街道都没有反应（`gateOpen`）。
   地上的光点是不可见、点不到的空物体（`buildSpots()`，`action` 为 `dot:<名字>`），只有光点本身能点；小人走向光点途中如果被点去别处，光点会重新出现。时间按出现的先后取 `CLOCK`，门口那句固定 6:30。小人走出门后进入结局：场景先变成 wireframe，再从院子中间向外破碎散开，最后显示 "Goodbye, CCA."；点 "Walk back in"（`reset()`）后小人回到起点，楼沉回地下，校名恢复，天回到黎明前，从头开始。左下角提示是 "Click the glowing dots · click the paving to walk · drag to orbit"。
 - `photos/`：网页上实际用到的参考照片，已经压缩过。
 - `models/`：扫描模型（`.glb`）。`access_card.glb` 改过：切掉了 y < 4.25 厘米的底座，切口封了一块纯色（第二个 primitive，材质 "card edge"）。

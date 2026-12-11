@@ -936,7 +936,7 @@ function stir(now) {
       there, the building rises out of the ground, "Behind us…"
    4. under the school's name on the CCA glass: the camera turns to it,
       the walker goes there, the name fades away, "The marks we left…"
-   5. at the gate: the walker goes out, "Before the sun rose…", and the
+   5. at the gate: the walker goes out, "The sun had risen…", and the
       courtyard falls away (the ending)
    Walking anywhere else on the paving still works, but only the dots
    move the stanza on. The hour goes by the order the lines come in,

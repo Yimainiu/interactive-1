@@ -973,6 +973,7 @@ const SEE = {
   sketches: { pos: [0.2, 1.95, -0.35], target: [0.5, 1.15, 1.2] },
   monitor: { pos: [2.3, 1.7, 4.6], target: [2.3, 1.35, 6.8] },
   printer: { pos: [0.9, 2.0, 1.5], target: [2.15, 1.25, 3.0] },
+  printing: { pos: [1.75, 1.35, 2.35], target: [2.15, 1.08, 3.0] }, // close in on the printer while it prints
 };
 const NEXT_AFTER = 1800; // ms from using a thing to moving on to the next
 // the real pages each of them brings up (sketchbook.js): the sketchbook, the sketches pinned up on the wall,
@@ -993,7 +994,9 @@ let level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 }; // each thing easi
 let painted = -1; // the time the windows were last painted for
 let lastFrame = 0;
 let printAt = 0; // ms when the printer was started, or 0
-const PRINT = { secs: 20, height: 0.105, scale: 1.3 }; // how long the espresso machine takes, its height as modelled, and its scale
+let pagesAt = 0; // ms when the printer's pages come up (the print done), or 0
+// how long the espresso machine takes to print, then ms until its pages come up; its height as modelled, and its scale
+const PRINT = { secs: 6, pagesAfter: 1000, height: 0.105, scale: 1.3 };
 const printing = { hx: 0, bz: 0, arm: 0, spin: 0 }; // where the head, the bed and the arm are, and the spool's turn
 const events = []; // waiting to be handed to the page, one per frame
 const mood = {
@@ -1025,6 +1028,7 @@ function startEvening() {
   pagesUp = false;
   level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 };
   printAt = 0;
+  pagesAt = 0;
   Object.assign(printing, { hx: 0, bz: 0, arm: 0, spin: 0 });
   painted = -1;
   events.length = 0;
@@ -1064,9 +1068,21 @@ function useThing(name) {
     return;
   }
   used.add(name);
-  if (name === "printer") printAt = performance.now();
   things[name].userData.dot.visible = false;
   events.push({ verse: name, time: CLOCK[used.size - 1] });
+  // the printer first prints, with the camera in close; its pages come up once the print is done
+  if (name === "printer") {
+    printAt = performance.now();
+    pagesAt = printAt + PRINT.secs * 1000 + PRINT.pagesAfter;
+    pagesUp = true; // nothing moves on while it prints
+    events.push({ fly: SEE.printing });
+    return;
+  }
+  openPages(name);
+}
+
+// the thing's pile of pages; once they are put down, on to the next thing
+function openPages(name) {
   const last = used.size === WORK.length; // after the last one night falls, and then the lamp
   if (PAGES[name]) {
     pagesUp = true;
@@ -1074,7 +1090,10 @@ function useThing(name) {
       pagesUp = false;
       if (!last) nextAt = performance.now() + NEXT_AFTER / 2;
     });
-  } else if (!last) nextAt = performance.now() + NEXT_AFTER;
+  } else {
+    pagesUp = false;
+    if (!last) nextAt = performance.now() + NEXT_AFTER;
+  }
 }
 
 // the printer: its screen and nozzle lit; while it prints the head runs along the arm and the bed
@@ -1106,6 +1125,10 @@ function stepEvening(now) {
   lastFrame = now;
 
   // the evening moves on toward where the things used so far have taken it
+  if (pagesAt && now > pagesAt) {
+    pagesAt = 0;
+    openPages("printer");
+  }
   if (nextAt && now > nextAt) {
     nextAt = 0;
     offer(WORK[used.size]);

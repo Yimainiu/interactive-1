@@ -412,7 +412,6 @@ async function hideCard(key) {
 async function crossTo(key) {
   if (crossing) return;
   crossing = true;
-  canvas.style.cursor = "";
   await showCard(key);
   await hideCard(key);
   crossing = false;
@@ -577,7 +576,6 @@ async function goodbye() {
   const def = SCENES[key];
   ending = crossing = true; // no clicks or doors while it plays
   closeScan();
-  canvas.style.cursor = "";
   document.body.classList.add("ending"); // the panels fade out
   frame.hidden = true;
   current = null;
@@ -669,11 +667,58 @@ function hitsAt(e) {
   return ray.intersectObjects(built[active].children, true).filter((h) => !h.object.isSprite && shown(h.object));
 }
 
-// a pointing hand over anything that opens a scan
+// ---------- the pointer: a ring that says the world can be looked around ----------
+// Over the scene the mouse's own pointer is hidden (CSS) and #cursor follows it: a ring with
+// two slowly turning arcs, that tightens while you drag the view, and glows over a lit dot
+// (or anything that opens a scan). A scene can also show where a click would take you (hover)
+const cursor = document.querySelector("#cursor");
+let aim = null; // the mouse over the scene: { x, y }, or null
+let aimed = false; // it has moved since the last look under it
+let dragging = false;
+let turn = 0; // degrees dragging has turned the arcs
+let aimFrame = 0;
 canvas.addEventListener("pointermove", (e) => {
-  if (e.buttons || !active || crossing || e.pointerType !== "mouse") return;
-  canvas.style.cursor = pick(built[active], camera, e.clientX, e.clientY, canvas) ? "pointer" : "";
+  if (e.pointerType !== "mouse") return;
+  cursor.hidden = false;
+  cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  if (dragging) {
+    turn += e.movementX * 0.9;
+    cursor.style.setProperty("--turn", `${turn}deg`);
+  }
+  aim = { clientX: e.clientX, clientY: e.clientY };
+  aimed = true;
 });
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "mouse") return;
+  dragging = true;
+  cursor.classList.add("drag");
+  aimed = true;
+});
+window.addEventListener("pointerup", () => {
+  dragging = false;
+  cursor.classList.remove("drag");
+  aimed = true;
+});
+canvas.addEventListener("pointerleave", () => {
+  cursor.hidden = true;
+  aim = null;
+  aimed = true;
+});
+
+// once a frame: what is under the pointer (looked at again when it moves, and now and then while the camera glides)
+function lookUnder() {
+  if (!aimed && ++aimFrame < 8) return;
+  aimed = false;
+  aimFrame = 0;
+  const def = SCENES[active];
+  let hot = false;
+  if (aim && !dragging && !crossing && !intro && mode !== "photo" && !isOpen()) {
+    const p = pick(built[active], camera, aim.clientX, aim.clientY, canvas);
+    hot = !!p && (!!p.scan || !!p.obj.userData.dot?.visible); // only what has its dot lit
+    def.hover?.(hitsAt(aim)[0] || null, ray.ray, hot);
+  } else def.hover?.(null);
+  cursor.classList.toggle("hot", hot);
+}
 
 function resize() {
   const w = window.innerWidth;
@@ -716,6 +761,7 @@ renderer.setAnimationLoop((now) => {
   else if (event && !crossing) sceneEvent(event);
   stepVerses(now);
   pulseMarkers(built[active], now);
+  lookUnder();
   controls.enabled = !isOpen() && !ending;
   // a scene's ambient sound, while it's on screen (and its layer, if it names one, is shown)
   const amb = SCENES[active].ambience;

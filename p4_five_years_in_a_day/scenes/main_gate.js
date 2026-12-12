@@ -742,6 +742,46 @@ function showRing(x, z) {
   ring.userData.start = performance.now();
 }
 
+// a faint ring on the paving under the pointer, where a click would send the walker (see hover)
+let aimRing = null;
+function showAim(goal) {
+  if (!goal) {
+    if (aimRing) aimRing.visible = false;
+    return;
+  }
+  aimRing ??= new THREE.Mesh(
+    new THREE.RingGeometry(0.26, 0.32, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
+  );
+  scene.add(aimRing);
+  aimRing.visible = true;
+  aimRing.position.set(goal.x, 0.025, goal.z);
+  // pale on the dark paving before dawn, ink once it is light
+  aimRing.material.color.set(mood.dark ? "#f6eee9" : "#24120c");
+  aimRing.material.opacity = mood.dark ? 0.85 : 0.55;
+}
+
+// where a click on `hit` (the first thing under the pointer, or null) along `ray` would send the
+// walker: { gate: true } out through the gate, { x, z } a spot on the paving, or null (a wall, a roof)
+function aimAt(hit, ray) {
+  let through = false; // trees, cars and the walker: the paving behind them
+  for (let o = hit?.object; o; o = o.parent) {
+    if (o.userData.action === "leave") return { gate: true };
+    if (o.userData.action === "walker" || [layers.plants, layers.cars].includes(o)) through = true;
+  }
+  let p = null;
+  if (hit && !through) {
+    if (hit.point.y > 0.7) return null; // a wall or a roof
+    p = hit.point;
+  } else {
+    p = ray.intersectPlane(FLOOR, new THREE.Vector3());
+  }
+  if (!p) return null;
+  // the sidewalk or street past the fence: out through the gate
+  if (p.z < COURT.z0 && p.x > COURT.x0 && p.x < TIMBER.x0) return { gate: true };
+  return { x: p.x, z: p.z };
+}
+
 // returns true if the walker is on its way
 function walkTo(x, z) {
   const goal = walkable(x, z);
@@ -1233,22 +1273,18 @@ export default {
       return showDot("letgo");
     }
     if (picked?.action?.startsWith("dot:")) return useDot(picked.action.slice(4));
-    let through = false; // trees, cars and the walker: walk to the paving behind them
-    for (let o = hit?.object; o; o = o.parent) {
-      if (o.userData.action === "leave") return gateOpen ? useDot("gate") : undefined; // not before its dot is up
-      if (o.userData.action === "walker" || [layers.plants, layers.cars].includes(o)) through = true;
-    }
-    let p = null;
-    if (hit && !through) {
-      if (hit.point.y > 0.7) return; // a wall or a roof
-      p = hit.point;
-    } else {
-      p = ray.intersectPlane(FLOOR, new THREE.Vector3());
-    }
-    if (!p) return;
-    // the sidewalk or street past the fence: out through the gate
-    if (p.z < COURT.z0 && p.x > COURT.x0 && p.x < TIMBER.x0) return gateOpen ? useDot("gate") : undefined;
-    walkTo(p.x, p.z);
+    const aim = aimAt(hit, ray);
+    if (!aim) return;
+    if (aim.gate) return gateOpen ? useDot("gate") : undefined; // not before its dot is up
+    walkTo(aim.x, aim.z);
+  },
+
+  // the pointer has moved (or the camera has): a faint ring on the paving where a click would
+  // send the walker. `hit` and `ray` as for click(); `lit` is true over a lit dot (no ring then).
+  // Called with nothing when the pointer is off the scene, or dragging it
+  hover(hit, ray, lit) {
+    const aim = ray && !lit && !walker.leaving ? aimAt(hit, ray) : null;
+    showAim(aim && !aim.gate ? walkable(aim.x, aim.z) : null);
   },
 
   // called every frame; returns "leave" when the walker has stepped out of the gate
@@ -1274,5 +1310,6 @@ export default {
     sinkTimber();
     restartVerses();
     if (ring) ring.visible = false;
+    showAim(null);
   },
 };

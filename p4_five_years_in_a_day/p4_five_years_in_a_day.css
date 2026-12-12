@@ -283,6 +283,110 @@ body.dark #frame {
   box-shadow: 0 0 0 100vmax rgb(12 12 20 / 0.5);
 }
 
+/* ---------- the pointer over the scene (#cursor, moved by the script) ---------- */
+
+/* a mouse over the scene: its own pointer gives way to the ring (phones and tablets keep neither) */
+@media (hover: hover) and (pointer: fine) {
+  #scene {
+    cursor: none;
+  }
+}
+
+#cursor {
+  position: fixed;
+  left: -20px;
+  top: -20px;
+  width: 40px;
+  height: 40px;
+  z-index: 6; /* over the caption; the panels and pop-ups hide it, as the pointer leaves the scene for them */
+  color: var(--ink);
+  pointer-events: none;
+  transition: color 1.2s ease;
+}
+
+#cursor[hidden] {
+  display: none;
+}
+
+body.dark #cursor {
+  color: var(--paper);
+}
+
+.cursor-arcs,
+.cursor-ring {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+#cursor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+#cursor .cursor-dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* the two arcs go slowly round: the world can be turned and looked around */
+.cursor-arcs {
+  animation: cursor-turn 7s linear infinite;
+}
+
+/* dragging turns them with the hand */
+.cursor-arcs svg {
+  transform: rotate(var(--turn, 0deg));
+}
+
+@keyframes cursor-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* dragging the view: the ring draws in */
+#cursor.drag .cursor-ring {
+  transform: scale(0.75);
+}
+
+#cursor.drag .cursor-arcs {
+  animation-play-state: paused;
+  transform: scale(0.9);
+}
+
+/* over a lit dot: the arcs go, the ring opens and glows coral like the dot */
+#cursor.hot,
+body.dark #cursor.hot {
+  color: #e08a6a;
+}
+
+#cursor.hot .cursor-arcs {
+  opacity: 0;
+  transform: scale(1.4);
+}
+
+#cursor.hot .cursor-ring {
+  transform: scale(1.5);
+  filter: drop-shadow(0 0 3px rgb(224 138 106 / 0.9));
+}
+
+#cursor.hot .cursor-dot {
+  r: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-arcs {
+    animation: none;
+  }
+}
+
 /* ---------- photo frame ---------- */
 
 #frame {

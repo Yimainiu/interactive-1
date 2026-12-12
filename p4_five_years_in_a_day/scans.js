@@ -184,8 +184,8 @@ export function pick(scene, cam, clientX, clientY, canvas) {
   for (const hit of raycaster.intersectObjects(scene.children, true)) {
     if (!hit.object.visible) continue;
     for (let o = hit.object.userData.markerOf || hit.object; o; o = o.parent) {
-      if (o.userData.scan) return { scan: o.userData.scan };
-      if (o.userData.action) return { action: o.userData.action };
+      if (o.userData.scan) return { scan: o.userData.scan, obj: o };
+      if (o.userData.action) return { action: o.userData.action, obj: o };
     }
     // the first visible thing hit is not clickable: something is in front of it
     if (!hit.object.isSprite) return null;

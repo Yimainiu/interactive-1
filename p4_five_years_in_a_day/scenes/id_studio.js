@@ -271,15 +271,135 @@ function monitor(parent, x, y, z, turn, color = C.black) {
   return box(g, 0.56, 0.32, 0.005, "#1d2530", 0, 0.19, 0.02); // the screen
 }
 
+// an open-frame 3D printer whose bed slides to and fro: a white base with a small screen in front,
+// a black bed, a pale column on the right (seen from the front, which faces -z) carrying an arm
+// out over the bed, the print head on the arm, a feed tube arching over from the column top,
+// and the spool hanging off the column. Its moving parts are in userData (see posePrinter)
+const PRINTER = {
+  bed: 0.1, // height of the bed's top
+  colX: -0.18, // the column
+  tip: 0.075, // from the arm's middle down to the nozzle's tip
+  filament: "#7fd3c4", // CCA teal, the print and the spool
+};
 function printer3d(parent, x, y, z) {
+  const P = PRINTER;
   const g = place(parent, x, z, 0, y);
-  box(g, 0.42, 0.42, 0.42, C.black, 0, 0, 0);
-  const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 12), mat(C.white));
-  spool.rotation.x = Math.PI / 2;
-  spool.position.set(0, 0.24, -0.25);
+  box(g, 0.34, 0.07, 0.36, C.white, 0.03, 0, 0); // base
+  const screen = box(g, 0.075, 0.045, 0.008, "#26282b", 0.06, 0.012, -0.182); // the touch screen
+  box(g, 0.1, 0.1, 0.13, C.white, P.colX, 0, 0.02); // the column's foot
+  box(g, 0.06, 0.42, 0.07, "#c9cdd0", P.colX, 0.07, 0.02); // the column
+  box(g, 0.08, 0.035, 0.09, C.white, P.colX, 0.49, 0.02); // its cap
+  // the bed: a carriage on the base, a black plate on it; it slides front to back (z)
+  const bed = new THREE.Group();
+  g.add(bed);
+  box(bed, 0.2, 0.018, 0.22, "#5d6064", 0.04, 0.07, 0);
+  box(bed, 0.26, 0.012, 0.26, "#1c1c1f", 0.04, P.bed - 0.012, 0);
+  // the arm: a carriage on the column and a beam out over the bed; it climbs as the print grows
+  const arm = new THREE.Group();
+  g.add(arm);
+  box(arm, 0.09, 0.075, 0.09, C.white, P.colX, -0.0375, 0.02);
+  box(arm, 0.4, 0.032, 0.04, "#d3d6d9", 0.04, -0.016, 0.02);
+  box(arm, 0.025, 0.05, 0.05, "#3a3b3e", 0.245, -0.03, 0.02); // the camera at its end
+  // the head: a pale box on the front of the arm, a round fan in its face, the nozzle under it
+  const head = new THREE.Group();
+  arm.add(head);
+  box(head, 0.07, 0.09, 0.06, "#e4e6e8", 0, -0.06, -0.025);
+  const fan = cyl(head, 0.022, 0.022, 0.006, 10, "#3a3b3e", 0, 0, 0);
+  fan.rotation.x = Math.PI / 2;
+  fan.position.set(0, -0.02, -0.057);
+  cyl(head, 0.008, 0.008, 0.004, 8, "#b9bcbf", 0, -0.02, -0.06).rotation.x = Math.PI / 2;
+  const nozzle = cyl(head, 0.012, 0.003, 0.015, 6, C.black, 0, -P.tip, -0.025);
+  // the feed tube: short black links laid along a curve each time the head moves (see posePrinter)
+  const tube = [];
+  for (let i = 0; i < 9; i++) {
+    tube.push(addMesh(g, new THREE.BoxGeometry(0.008, 1, 0.008), mat(C.black), 0, 0, 0));
+  }
+  // the spool on a peg off the column's outer side, turning about x
+  const spool = new THREE.Group();
+  spool.position.set(P.colX - 0.085, 0.4, 0.02);
   g.add(spool);
-  g.userData.spool = spool;
+  box(spool, 0.03, 0.012, 0.012, C.white, 0.045, -0.006, 0); // the peg
+  for (const sx of [-0.026, 0.026]) {
+    const flange = cyl(spool, 0.085, 0.085, 0.006, 12, "#3a3b3e", sx, -0.003, 0);
+    flange.rotation.z = Math.PI / 2;
+    flange.position.set(sx, 0, 0);
+  }
+  const wound = cyl(spool, 0.07, 0.07, 0.046, 12, P.filament, 0, -0.023, 0);
+  wound.rotation.z = Math.PI / 2;
+  wound.position.set(0, 0, 0);
+  g.userData = { bed, arm, head, nozzle, tube, spool, screen };
+  posePrinter(g, 0, 0, 0);
   return g;
+}
+
+// where the printer's moving parts are: the bed `bz` along z, the head `hx` along x, the nozzle `h` over the bed
+const tubeCurve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3());
+const TUBE_UP = new THREE.Vector3(0, 1, 0);
+function posePrinter(g, bz, hx, h) {
+  const P = PRINTER;
+  const { bed, arm, head, tube } = g.userData;
+  bed.position.z = bz;
+  arm.position.y = P.bed + h + P.tip;
+  head.position.x = hx + 0.04;
+  // from the top of the column, up and over, down into the top of the head
+  const top = arm.position.y + 0.03;
+  tubeCurve.v0.set(P.colX, 0.525, 0.02);
+  tubeCurve.v1.set((P.colX + hx) / 2 + 0.02, Math.max(0.68, top + 0.16), 0.0);
+  tubeCurve.v2.set(hx + 0.04, top, -0.025);
+  let a = tubeCurve.getPoint(0);
+  tube.forEach((link, i) => {
+    const b = tubeCurve.getPoint((i + 1) / tube.length);
+    const d = b.clone().sub(a);
+    link.position.copy(a).add(b).multiplyScalar(0.5);
+    link.scale.y = d.length() + 0.004;
+    link.quaternion.setFromUnitVectors(TUBE_UP, d.normalize());
+    a = b;
+  });
+}
+
+// the print: a little espresso machine (the one on the pinned-up sketches), in teal, in pieces that
+// each grow up from their own bottom (see growPrint). Each piece is [mesh, bottom, top]
+function espressoPrint(parent, fresh) {
+  const g = new THREE.Group();
+  parent.add(g);
+  const F = PRINTER.filament;
+  const pieces = [];
+  const piece = (mesh, y0, y1) => {
+    const cap = new THREE.Mesh(mesh.geometry, fresh); // the layer going down now, glowing
+    cap.position.copy(mesh.position);
+    cap.rotation.copy(mesh.rotation);
+    cap.visible = false;
+    g.add(cap);
+    pieces.push({ mesh, y0, y1, cap });
+  };
+  piece(box(g, 0.09, 0.012, 0.078, F, 0, 0, -0.004), 0, 0.012); // the drip tray
+  piece(box(g, 0.09, 0.075, 0.04, F, 0, 0.012, 0.015), 0.012, 0.087); // the body
+  piece(box(g, 0.092, 0.018, 0.078, F, 0, 0.087, -0.004), 0.087, 0.105); // the top, over the front
+  piece(cyl(g, 0.018, 0.018, 0.012, 10, F, 0, 0.075, -0.02), 0.075, 0.087); // the group head
+  piece(cyl(g, 0.015, 0.013, 0.01, 10, F, 0, 0.062, -0.02), 0.062, 0.072); // the portafilter
+  piece(box(g, 0.01, 0.008, 0.04, F, 0, 0.064, -0.05), 0.064, 0.072); // its handle
+  piece(cyl(g, 0.011, 0.009, 0.018, 8, F, 0, 0.012, -0.022), 0.012, 0.03); // a cup on the tray
+  piece(box(g, 0.006, 0.045, 0.006, F, 0.052, 0.038, -0.02), 0.038, 0.083); // the steam wand
+  piece(cyl(g, 0.009, 0.009, 0.006, 8, F, -0.025, 0.093, -0.045), 0.093, 0.099); // the gauge
+  g.userData.pieces = pieces;
+  return g;
+}
+
+// the print up to height h (0 = nothing yet): each piece cut off at h, a glowing layer on what is going down
+function growPrint(g, h, glowing) {
+  for (const p of g.userData.pieces) {
+    const full = p.y1 - p.y0;
+    const part = Math.min(Math.max(h - p.y0, 0), full);
+    p.mesh.visible = part > 1e-4;
+    p.mesh.scale.y = Math.max(part / full, 1e-4);
+    p.mesh.position.y = p.y0 + part / 2;
+    const going = glowing && part > 1e-4 && part < full;
+    p.cap.visible = going;
+    if (going) {
+      p.cap.scale.y = Math.min(0.004, part) / full;
+      p.cap.position.y = p.y0 + part - Math.min(0.004, part) / 2 + 0.0005;
+    }
+  }
 }
 
 // an invisible box around something you can use: it gets a glowing dot (see scans.js),
@@ -679,15 +799,22 @@ function buildFurniture() {
   bench(F, 1.2, 2.6, 2.78, 3.53);
   bench(F, 1.2, 2.6, 3.53, 4.18);
   bench(F, 2.6, 3.85, 2.78, 3.53);
-  // this printer can be started: a lit window in its front, the head going to and fro
+  // this printer can be started: its screen and nozzle light up, the head and the bed go to and fro,
+  // and a little espresso machine grows on the bed (see stepEvening)
   const printer = printer3d(F, 2.15, TOP, 2.98);
-  touch("printer", 1.94, 2.36, TOP, TOP + 0.44, 2.72, 3.25);
+  touch("printer", 1.86, 2.42, TOP, TOP + 0.5, 2.78, 3.2); // up to the arm, so its dot sits where the old one did
   parts.printer = {
-    glow: glowing("printer window", "#3a3530", "#ffb45e"),
-    spool: printer.userData.spool,
+    g: printer,
+    screen: glowing("printer screen", "#26282b", "#cfe4ff"),
+    nozzle: glowing("printer nozzle", C.black, "#ff9a4a"),
+    fresh: glowing("printer fresh layer", PRINTER.filament, "#ffb45e"),
   };
-  box(printer, 0.3, 0.26, 0.012, C.black, 0, 0.08, -0.216).material = parts.printer.glow;
-  parts.printer.head = box(printer, 0.07, 0.035, 0.03, C.grey, 0, 0.27, -0.225);
+  printer.userData.screen.material = parts.printer.screen;
+  printer.userData.nozzle.material = parts.printer.nozzle;
+  parts.printer.print = espressoPrint(printer.userData.bed, parts.printer.fresh);
+  parts.printer.print.position.set(0.04, PRINTER.bed, 0);
+  parts.printer.print.scale.setScalar(PRINT.scale);
+  growPrint(parts.printer.print, 0, false);
   const more = batch();
   more.box(0.22, 0.22, 0.22, C.red, 3.3, TOP, 3.0);
   more.box(0.35, 0.18, 0.25, "#7f8487", 1.6, TOP, 3.15);
@@ -775,7 +902,7 @@ function buildLights() {
   const screen = new THREE.PointLight("#a9c8ff", 0, 5, 2);
   screen.position.set(2.3, 1.25, 6.4);
   const print = new THREE.PointLight("#ffb45e", 0, 3, 2);
-  print.position.set(2.15, TOP + 0.2, 2.6);
+  print.position.set(2.19, TOP + 0.4, 2.6); // above the bed, in front of the print
   scene.add(hemi, sun, sun.target, fill, lamp, screen, print);
   lights = { hemi, sun, fill, lamp, screen, print };
 }
@@ -865,6 +992,9 @@ let pagesUp = false; // a pile of pages is on the screen: night may fall, but th
 let level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 }; // each thing easing on, 0 -> 1
 let painted = -1; // the time the windows were last painted for
 let lastFrame = 0;
+let printAt = 0; // ms when the printer was started, or 0
+const PRINT = { secs: 20, height: 0.105, scale: 1.3 }; // how long the espresso machine takes, its height as modelled, and its scale
+const printing = { hx: 0, bz: 0, arm: 0, spin: 0 }; // where the head, the bed and the arm are, and the spool's turn
 const events = []; // waiting to be handed to the page, one per frame
 const mood = {
   sky: { top: col("#000"), horizon: col("#000"), ground: col("#000") },
@@ -894,6 +1024,8 @@ function startEvening() {
   nextAt = 0;
   pagesUp = false;
   level = { sketches: 0, monitor: 0, printer: 0, lamp: 0 };
+  printAt = 0;
+  Object.assign(printing, { hx: 0, bz: 0, arm: 0, spin: 0 });
   painted = -1;
   events.length = 0;
   // only the whiteboard's dot at first; the work on the benches waits for it, and then comes one thing at a time
@@ -932,6 +1064,7 @@ function useThing(name) {
     return;
   }
   used.add(name);
+  if (name === "printer") printAt = performance.now();
   things[name].userData.dot.visible = false;
   events.push({ verse: name, time: CLOCK[used.size - 1] });
   const last = used.size === WORK.length; // after the last one night falls, and then the lamp
@@ -942,6 +1075,30 @@ function useThing(name) {
       if (!last) nextAt = performance.now() + NEXT_AFTER / 2;
     });
   } else if (!last) nextAt = performance.now() + NEXT_AFTER;
+}
+
+// the printer: its screen and nozzle lit; while it prints the head runs along the arm and the bed
+// back and forth, the arm climbs with the layers and the spool turns; then the head parks by the
+// column, the arm lifts off and the bed comes forward with the finished espresso machine
+function stepPrinter(now, t, dt) {
+  const pr = parts.printer;
+  const lv = level.printer;
+  const p = printAt ? Math.min((now - printAt) / 1000 / PRINT.secs, 1) : 0;
+  const going = printAt > 0 && p < 1;
+  pr.screen.emissiveIntensity = lv * 0.9;
+  pr.nozzle.emissiveIntensity = lv * (going ? 1.2 : 0.25);
+  lights.print.intensity = lv * 0.45;
+  growPrint(pr.print, p * PRINT.height, going);
+  const k = Math.min(1, dt * 6);
+  const hx = going ? Math.sin(t * 3.1) * 0.05 : printAt ? -0.1 : 0;
+  const bz = going ? Math.sin(t * 1.9) * 0.035 : printAt ? -0.05 : 0;
+  const arm = p * PRINT.height * PRINT.scale + (printAt && !going ? 0.04 : 0);
+  printing.hx += (hx - printing.hx) * k;
+  printing.bz += (bz - printing.bz) * k;
+  printing.arm += (arm - printing.arm) * k;
+  if (going) printing.spin += dt * 0.6;
+  pr.g.userData.spool.rotation.x = -printing.spin;
+  posePrinter(pr.g, printing.bz, printing.hx, printing.arm);
 }
 
 function stepEvening(now) {
@@ -1002,12 +1159,7 @@ function stepEvening(now) {
   parts.sketches.scale.setScalar(Math.min(1, level.sketches * 1.2));
   parts.monitor.emissiveIntensity = level.monitor * (0.95 + 0.05 * Math.sin(t * 9));
   L.screen.intensity = level.monitor * 2.6;
-  parts.printer.glow.emissiveIntensity = level.printer * 1.1;
-  L.print.intensity = level.printer * 1.2;
-  if (used.has("printer")) {
-    parts.printer.head.position.x = Math.sin(t * 2.3) * 0.11;
-    parts.printer.spool.rotation.y = t * 0.6;
-  }
+  stepPrinter(now, t, dt);
   // an old bulb: it stutters as it comes on, then dips for a moment now and then
   const since = (now - lampOn) / 1000;
   const stutter = since < 0.12 || (since > 0.24 && since < 0.32) || since > 0.5 ? 1 : 0.12;

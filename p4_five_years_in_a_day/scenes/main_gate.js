@@ -727,12 +727,13 @@ function buildWalker() {
   addMesh(body, new THREE.IcosahedronGeometry(0.13, 0), solid("#141519"), 0, 1.38, 0.02);
 
   scene.add(g);
-  walker = { g, body, feet, cape, x: 0, z: 0, heading: 0, face: null, path: [], phase: 0, last: 0, leaving: false, gone: false };
+  // outside: back in after the goodbye, it stands on the sidewalk and comes in through the gate (walkTo)
+  walker = { g, body, feet, cape, x: 0, z: 0, heading: 0, face: null, path: [], phase: 0, last: 0, leaving: false, gone: false, outside: false };
   resetWalker();
 }
 
 function resetWalker() {
-  Object.assign(walker, { x: W.start.x, z: W.start.z, heading: Math.PI, face: null, path: [], leaving: false, gone: false });
+  Object.assign(walker, { x: W.start.x, z: W.start.z, heading: Math.PI, face: null, path: [], leaving: false, gone: false, outside: false });
   gateAngle = 0;
 }
 
@@ -788,13 +789,16 @@ function aimAt(hit, ray) {
   return { x: p.x, z: p.z };
 }
 
-// returns true if the walker is on its way
+// returns true if the walker is on its way. Outside the gate, it first comes in through it
 function walkTo(x, z) {
   const goal = walkable(x, z);
   if (!goal) return false;
-  const path = findPath({ x: walker.x, z: walker.z }, goal);
+  const mid = (GATE.x0 + GATE.x1) / 2;
+  const door = walker.outside ? [{ x: mid, z: COURT.z0 - 1.0 }, { x: mid, z: BOUNDS[2] + 0.05 }].filter((p) => p.z > walker.z + 0.01) : [];
+  const from = door.length ? door[door.length - 1] : { x: walker.x, z: walker.z };
+  const path = findPath(from, goal);
   if (!path) return false;
-  walker.path = path;
+  walker.path = [...door, ...path];
   walker.face = null;
   showRing(goal.x, goal.z);
   return true;
@@ -862,7 +866,8 @@ function stepWalker(now) {
 
   // the gate swings open as the walker comes near it
   const mid = (GATE.x0 + GATE.x1) / 2;
-  const near = w.leaving || Math.hypot(w.x - mid, w.z - COURT.z0) < 3.2;
+  if (w.outside && w.z > BOUNDS[2]) w.outside = false; // in through the gate
+  const near = w.leaving || w.outside || Math.hypot(w.x - mid, w.z - COURT.z0) < 3.2;
   gateAngle += ((near ? 1.35 : 0) - gateAngle) * Math.min(1, dt * 2.5);
   for (const { pivot, side } of gateLeaves) pivot.rotation.y = side * gateAngle;
 
@@ -1017,7 +1022,7 @@ let spots = {}; // the dots' anchors: letgo, rising, name, gate
 let heading = null; // the dot the walker is walking to: its key, or null
 let nameGone = 0; // when the name began to fade, or 0
 let gateAt = 0; // when the gate's dot comes up, or 0
-let gateOpen = false; // the gate's dot is up: the gate (or the street) can be clicked
+let gateOpen = false; // the gate's dot is up: the gate (or the street) can be clicked (not after the goodbye)
 let nameOffered = false; // the dot under the school's name has come up
 
 function buildSpots() {
@@ -1215,7 +1220,7 @@ export default {
     from: [(BED.x0 + BED.x1) / 2, 0, (BED.z0 + BED.z1) / 2],
     title: POEM.main.goodbye,
     back: "gate", // the view to come back to
-    hint: "Drag to orbit", // and the hint then: the poem is over, there is nothing left to click or walk to
+    hint: "Click the paving to walk · drag to orbit", // and the hint then: the poem is over, but the walker can still walk
   },
   layers: [
     { key: "cars", label: "Cars" },
@@ -1320,8 +1325,12 @@ export default {
 
   // back in after the goodbye: everything stays as it was when the walker went out (the building up,
   // the name gone, the morning light, the walker outside the open gate); only the poem has ended,
-  // so there are no dots and the walker stays where it is. A full restart comes with enter()
+  // so there are no dots and the gate and the street do nothing. A click on the paving brings the
+  // walker back in through the gate (walkTo). A full restart comes with enter()
   reset() {
+    Object.assign(walker, { leaving: false, gone: false, outside: true, path: [] });
+    gateOpen = false;
+    showDot(null);
     if (ring) ring.visible = false;
     showAim(null);
   },

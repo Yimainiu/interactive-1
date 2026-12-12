@@ -667,23 +667,40 @@ function hitsAt(e) {
   return ray.intersectObjects(built[active].children, true).filter((h) => !h.object.isSprite && shown(h.object));
 }
 
-// ---------- the pointer: a ring that says the world can be looked around ----------
-// Over the scene the mouse's own pointer is hidden (CSS) and #cursor follows it: a ring with
-// two slowly turning arcs, that tightens while you drag the view, and glows over a lit dot
-// (or anything that opens a scan). A scene can also show where a click would take you (hover)
+// ---------- the pointer: a gyroscope that says the world can be turned and looked around ----------
+// Over the scene the mouse's own pointer is hidden (CSS) and #cursor follows it: two orbits, across
+// and up, an arrow on each. Dragging slides the arrows along them (across for left and right, up for
+// up and down); over a lit dot (or anything that opens a scan) they give way to a glowing ring.
+// A scene can also show where a click would take you (hover)
 const cursor = document.querySelector("#cursor");
+const orbits = [
+  // the orbit across: its arrow at the right; the orbit up: its arrow at the top. Angles in degrees
+  { arrow: cursor.querySelector(".cursor-h .cursor-arrow"), rx: 14, ry: 4.6, at: -25 },
+  { arrow: cursor.querySelector(".cursor-v .cursor-arrow"), rx: 4.6, ry: 14, at: -115 },
+];
+// an arrow at its place on its orbit, pointing along it
+function placeArrows() {
+  for (const o of orbits) {
+    const a = THREE.MathUtils.degToRad(o.at);
+    const x = 20 + o.rx * Math.cos(a);
+    const y = 20 + o.ry * Math.sin(a);
+    const along = THREE.MathUtils.radToDeg(Math.atan2(o.ry * Math.cos(a), -o.rx * Math.sin(a)));
+    o.arrow.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${along.toFixed(1)})`);
+  }
+}
+placeArrows();
 let aim = null; // the mouse over the scene: { x, y }, or null
 let aimed = false; // it has moved since the last look under it
 let dragging = false;
-let turn = 0; // degrees dragging has turned the arcs
 let aimFrame = 0;
 canvas.addEventListener("pointermove", (e) => {
   if (e.pointerType !== "mouse") return;
   cursor.hidden = false;
   cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
   if (dragging) {
-    turn += e.movementX * 0.9;
-    cursor.style.setProperty("--turn", `${turn}deg`);
+    orbits[0].at += e.movementX * 1.2;
+    orbits[1].at += e.movementY * 1.2;
+    placeArrows();
   }
   aim = { clientX: e.clientX, clientY: e.clientY };
   aimed = true;

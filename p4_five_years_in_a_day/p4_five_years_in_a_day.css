@@ -312,8 +312,9 @@ body.dark #cursor {
   color: var(--paper);
 }
 
-.cursor-arcs,
-.cursor-ring {
+.cursor-orbit,
+.cursor-ring,
+.cursor-core {
   position: absolute;
   inset: 0;
   transition: transform 0.25s ease, opacity 0.25s ease;
@@ -328,61 +329,75 @@ body.dark #cursor {
   stroke: currentColor;
   stroke-width: 1.4;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-#cursor .cursor-dot {
+#cursor .cursor-dot,
+#cursor .cursor-arrow {
   fill: currentColor;
   stroke: none;
 }
 
-/* the two arcs go slowly round: the world can be turned and looked around */
-.cursor-arcs {
-  animation: cursor-turn 7s linear infinite;
+/* the two orbits breathe in turn, as if the gyroscope were slowly turning: the world can be looked around */
+.cursor-h svg {
+  animation: cursor-breathe-h 3.6s ease-in-out infinite;
 }
 
-/* dragging turns them with the hand */
-.cursor-arcs svg {
-  transform: rotate(var(--turn, 0deg));
+.cursor-v svg {
+  animation: cursor-breathe-v 3.6s ease-in-out -1.8s infinite;
 }
 
-@keyframes cursor-turn {
-  to {
-    rotate: 360deg;
+@keyframes cursor-breathe-h {
+  50% {
+    transform: scaleY(0.55);
   }
 }
 
-/* dragging the view: the ring draws in */
-#cursor.drag .cursor-ring {
-  transform: scale(0.75);
+@keyframes cursor-breathe-v {
+  50% {
+    transform: scaleX(0.55);
+  }
 }
 
-#cursor.drag .cursor-arcs {
+/* the ring only shows over a lit dot */
+.cursor-ring {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+/* dragging the view: the orbits hold still while the script slides their arrows with the hand, and the
+   middle draws in */
+#cursor.drag .cursor-orbit svg {
   animation-play-state: paused;
-  transform: scale(0.9);
 }
 
-/* over a lit dot: the arcs go, the ring opens and glows coral like the dot */
+#cursor.drag .cursor-core {
+  transform: scale(0.7);
+}
+
+/* over a lit dot: the orbits draw in and fade, and a ring opens, glowing coral like the dot */
 #cursor.hot,
 body.dark #cursor.hot {
   color: #e08a6a;
 }
 
-#cursor.hot .cursor-arcs {
+#cursor.hot .cursor-orbit {
   opacity: 0;
-  transform: scale(1.4);
+  transform: scale(0.5);
 }
 
 #cursor.hot .cursor-ring {
+  opacity: 1;
   transform: scale(1.5);
   filter: drop-shadow(0 0 3px rgb(224 138 106 / 0.9));
 }
 
-#cursor.hot .cursor-dot {
-  r: 3px;
+#cursor.hot .cursor-core {
+  transform: scale(1.7);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cursor-arcs {
+  .cursor-orbit svg {
     animation: none;
   }
 }

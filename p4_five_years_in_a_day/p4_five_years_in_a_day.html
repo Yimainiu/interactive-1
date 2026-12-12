@@ -102,11 +102,14 @@
     <!-- a line of the poem: an hour and a few words, shown by a scene as time passes -->
     <p id="caption" aria-live="polite"><span class="caption-time"></span><span class="caption-line"></span></p>
 
-    <!-- the mouse pointer over the scene, drawn by the script: a ring with two turning arcs
-         (the world can be looked around), that glows over a lit dot (the poem goes on there) -->
+    <!-- the mouse pointer over the scene, drawn by the script: a gyroscope, two orbits with an arrow
+         each (the world can be turned and looked around), that gives way to a glowing ring over a
+         lit dot (the poem goes on there). The script slides the arrows along their orbits as you drag -->
     <div id="cursor" hidden aria-hidden="true">
-      <span class="cursor-arcs"><svg viewBox="0 0 40 40"><path d="M 6.84 15.21 A 14 14 0 0 1 15.21 6.84" /><path d="M 33.16 24.79 A 14 14 0 0 1 24.79 33.16" /></svg></span>
-      <span class="cursor-ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" /><circle class="cursor-dot" cx="20" cy="20" r="1.6" /></svg></span>
+      <span class="cursor-orbit cursor-h"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="14" ry="4.6" /><path class="cursor-arrow" d="M 2.4 0 L -1.8 -2 L -1.8 2 Z" /></svg></span>
+      <span class="cursor-orbit cursor-v"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="4.6" ry="14" /><path class="cursor-arrow" d="M 2.4 0 L -1.8 -2 L -1.8 2 Z" /></svg></span>
+      <span class="cursor-ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" /></svg></span>
+      <span class="cursor-core"><svg viewBox="0 0 40 40"><circle class="cursor-dot" cx="20" cy="20" r="1.8" /></svg></span>
     </div>
 
     <p id="hint">Drag to orbit · scroll to zoom · right-drag to pan</p>

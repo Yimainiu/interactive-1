@@ -621,7 +621,7 @@ async function goodbye() {
   slate.classList.add("show");
 }
 
-// back into the courtyard, rebuilt, with the walker where it started
+// back into the courtyard, put together again (the scene decides what else comes back: reset())
 async function comeBack() {
   const key = active;
   const def = SCENES[key];

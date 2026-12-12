@@ -228,7 +228,7 @@ function buildTimber() {
   // all of it in one group, so it can rise out of the ground (see stepTimber)
   const T = new THREE.Group();
   scene.add(T);
-  rising = { group: T, depth: top + 0.5, level: 0 };
+  rising = { group: T, depth: top + 0.5, level: 0, wait: RISE.wait };
   const parts = batch();
   parts.box(x1 - x0 - 1.4, top - 0.4, z1 - z0 - 1.4, C.timberGlass, (x0 + x1) / 2, 0, (z0 + z1) / 2);
   for (const y of floors.slice(1)) {
@@ -261,22 +261,28 @@ function buildTimber() {
 // in front of its corner (see THE POEM'S LAST STANZA), then rises into place
 let rising = null;
 let lastRise = 0;
-const RISE = { secs: 4 }; // how long it takes to rise
+// seconds: the pause once the walker is there, the rise itself, and when (from the start of the rise)
+// the next dot, under the school's name, comes up, so you can walk on while it is still rising
+const RISE = { wait: 0.8, secs: 9, offer: 3 };
 function sinkTimber() {
   rising.level = 0;
   rising.on = false;
   rising.wanted = false;
+  rising.wait = RISE.wait;
   rising.group.position.y = -rising.depth;
   rising.group.visible = false;
 }
 function stepTimber(dt) {
   if (!rising.on && rising.wanted) {
+    rising.wait -= dt;
+    if (rising.wait > 0) return;
     rising.on = true;
     rising.group.visible = true;
   }
   if (!rising.on || rising.level >= 1) return;
   rising.level = Math.min(1, rising.level + dt / RISE.secs);
-  const ease = 1 - (1 - rising.level) ** 3; // fast out of the ground, settling at the top
+  const t = rising.level;
+  const ease = t * t * (3 - 2 * t); // slowly out of the ground, steady, and settling gently at the top
   rising.group.position.y = -rising.depth * (1 - ease);
 }
 
@@ -1048,7 +1054,7 @@ function useDot(key) {
 // the walker has reached the dot it was sent to
 function arrive(key, now) {
   if (key === "letgo") showDot("rising");
-  if (key === "rising") rising.wanted = true; // up it comes (stepTimber); its line comes with it
+  if (key === "rising") rising.wanted = true; // after a moment up it comes (stepTimber); its line comes with it
   if (key === "name") nameGone = now;
 }
 
@@ -1061,8 +1067,8 @@ function stepVerses(now) {
     heading = null;
   }
   if (rising.on) say("rising");
-  // the building has risen: on to the school's name
-  if (rising.level >= 1 && !nameOffered) {
+  // the building is a third of the way up: on to the school's name, while it goes on rising
+  if (rising.on && rising.level * RISE.secs >= RISE.offer && !nameOffered) {
     nameOffered = true;
     showDot("name");
   }
@@ -1109,23 +1115,25 @@ function restartVerses() {
 
 const col = (hex) => new THREE.Color(hex);
 const HOURS = [
-  // before dawn: a deep blue-grey sky, a thread of rose at the horizon, almost no sun
+  // A morning, not an evening: it starts in the cold blue before dawn, and warms only to a pale gold
+  // with a cool, milky mist (no pink or mauve, the colours of a sunset), then to white daylight.
+  // before dawn: the blue hour, a deep blue sky, cool grey-blue at the horizon, almost no sun
   {
-    hemiSky: col("#56638a"), hemiGround: col("#2c303c"), hemi: 0.6, sun: col("#ff9c7e"), sunLight: 0.25, sunY: 4, fill: 0.2,
-    skyTop: col("#1e2846"), skyHorizon: col("#76708a"), skyGround: col("#3a4158"), fog: col("#56607a"),
-    tint: col("#dfe6ff"), saturation: 0.72, vignette: 0.5,
+    hemiSky: col("#4f6390"), hemiGround: col("#252c3a"), hemi: 0.6, sun: col("#b9c4e6"), sunLight: 0.2, sunY: 4, fill: 0.22,
+    skyTop: col("#142443"), skyHorizon: col("#4d6788"), skyGround: col("#2c374d"), fog: col("#4a5b75"),
+    tint: col("#d8e4ff"), saturation: 0.7, vignette: 0.5,
   },
-  // first light: the horizon goes pink and orange, long faint shadows
+  // first light: a clear blue overhead, a thin pale gold at the horizon, a cool morning mist, long faint shadows
   {
-    hemiSky: col("#8f9cc2"), hemiGround: col("#565c6a"), hemi: 0.9, sun: col("#ffac80"), sunLight: 1.5, sunY: 16, fill: 0.28,
-    skyTop: col("#4c6898"), skyHorizon: col("#f0b493"), skyGround: col("#8d93a6"), fog: col("#b4adba"),
-    tint: col("#fff0e6"), saturation: 0.84, vignette: 0.42,
+    hemiSky: col("#8ea6cc"), hemiGround: col("#4d5868"), hemi: 0.9, sun: col("#ffe0b0"), sunLight: 1.3, sunY: 14, fill: 0.3,
+    skyTop: col("#3d6699"), skyHorizon: col("#e9dcc0"), skyGround: col("#9aa9bb"), fog: col("#bccad6"),
+    tint: col("#f2f4f6"), saturation: 0.8, vignette: 0.42,
   },
   // day: pale blue, the light whiter, the shadows clear
   {
-    hemiSky: col("#c2d7ec"), hemiGround: col("#7d8892"), hemi: 1.15, sun: col("#ffe3c0"), sunLight: 3.0, sunY: 32, fill: 0.36,
-    skyTop: col("#86b2d4"), skyHorizon: col("#f2e6db"), skyGround: col("#c3cfd6"), fog: col("#d2dce1"),
-    tint: col("#fbf8ff"), saturation: 0.92, vignette: 0.34,
+    hemiSky: col("#c2d7ec"), hemiGround: col("#74818e"), hemi: 1.15, sun: col("#fff0d8"), sunLight: 3.0, sunY: 32, fill: 0.36,
+    skyTop: col("#86b2d4"), skyHorizon: col("#eef0ea"), skyGround: col("#c3cfd6"), fog: col("#d4dfe6"),
+    tint: col("#f8fafd"), saturation: 0.92, vignette: 0.34,
   },
   // the clear early morning
   {
@@ -1228,8 +1236,9 @@ export default {
       target: [3.64, 3.61, 21.59],
       photo: { fov: 22.25, aspect: 4 / 3, name: "IMG_4592", src: "photos/main_gate_garden.jpg" },
     },
-    // where the scene opens: down in the courtyard, the CCA glass on the left, the gate ahead
-    walk: { label: "Walk", pos: [2.6, 2.6, 20], target: [-6.5, -0.6, -10], fov: 55 },
+    // where the scene opens: down in the courtyard, the CCA glass on the left, the gate ahead, and the
+    // walker well inside the picture on the right (at 4:3 too, where the picture is narrowest)
+    walk: { label: "Walk", pos: [4.8, 2.6, 22.5], target: [-1.5, -0.5, -8], fov: 55 },
     overview: { label: "Overview", pos: [55, 50, 55], target: [2, 0, 2], fov: 45 },
     plan: { label: "Plan", pos: [2, 120, 4.01], target: [2, 0, 4], fov: 45 },
   },
@@ -1298,17 +1307,20 @@ export default {
     return leave || events.shift();
   },
 
-  // each time the scene comes on screen, the timber building is back under the ground
+  // each time the scene comes on screen it starts over: the walker back at its start, the timber building
+  // under the ground, the poem from its first dot, and the dark before dawn
   enter() {
+    resetWalker(); // back where it starts (after the goodbye, "Walk back in" leaves it outside the gate)
     sinkTimber();
     restartVerses();
+    if (ring) ring.visible = false;
+    showAim(null);
   },
 
-  // back to the start, after the goodbye
+  // back in after the goodbye: everything stays as it was when the walker went out (the building up,
+  // the name gone, the morning light, the walker outside the open gate); only the poem has ended,
+  // so there are no dots and the walker stays where it is. A full restart comes with enter()
   reset() {
-    resetWalker();
-    sinkTimber();
-    restartVerses();
     if (ring) ring.visible = false;
     showAim(null);
   },

@@ -1215,6 +1215,7 @@ export default {
     from: [(BED.x0 + BED.x1) / 2, 0, (BED.z0 + BED.z1) / 2],
     title: POEM.main.goodbye,
     back: "gate", // the view to come back to
+    hint: "Drag to orbit", // and the hint then: the poem is over, there is nothing left to click or walk to
   },
   layers: [
     { key: "cars", label: "Cars" },

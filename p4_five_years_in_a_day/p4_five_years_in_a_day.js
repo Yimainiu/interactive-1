@@ -45,8 +45,6 @@ controls.maxDistance = 160;
 
 // ---------- page elements ----------
 
-const frame = document.querySelector("#frame");
-const frameLabel = document.querySelector("#frame-label");
 const photo = document.querySelector("#photo");
 const photoImg = photo.querySelector("img");
 const photoLabel = document.querySelector("#photo-label");
@@ -71,15 +69,13 @@ let modelMode = "lowpoly"; // the model look to return to after a photo
 
 // ---------- views ----------
 
-// field of view that fits a photo's frame inside the window
+// field of view that fits a photo inside the window (Photo mode lays the real photo over it)
 function photoFov(spec) {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const fh = Math.min(h, w / spec.aspect) * 0.92;
-  for (const el of [frame, photo]) {
-    el.style.width = `${fh * spec.aspect}px`;
-    el.style.height = `${fh}px`;
-  }
+  photo.style.width = `${fh * spec.aspect}px`;
+  photo.style.height = `${fh}px`;
   const half = Math.tan(THREE.MathUtils.degToRad(spec.fov / 2)) * (h / fh);
   return THREE.MathUtils.radToDeg(2 * Math.atan(half));
 }
@@ -97,8 +93,6 @@ function goTo(name, instant = false, dur) {
   const view = SCENES[active].views[name];
   current = name;
   viewBox.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
-  frame.hidden = !view.photo;
-  frameLabel.textContent = view.photo ? `Model · ${view.photo.name}` : "";
 
   // drop any leftover spin from the last drag so it can't push the camera off
   controls.enableDamping = false;
@@ -146,7 +140,7 @@ function setModeButtons(name) {
   modeButtons.forEach((b) => b.classList.toggle("active", b.dataset.mode === name));
 }
 
-// fades the real photo in over the frame; resolves once it's loaded
+// fades the real photo in over the model; resolves once it's loaded
 async function showPhoto(spec) {
   photoImg.src = spec.src;
   photoLabel.textContent = `Photo · ${spec.name}`;
@@ -308,7 +302,6 @@ async function switchScene(key) {
     intro = null;
     showScene(key);
     goTo(def.start, true);
-    frame.hidden = true;
     setModel(modelMode);
     return;
   }
@@ -351,7 +344,6 @@ controls.addEventListener("start", () => {
   stopIntro();
   if (mode === "photo") setModel(modelMode);
   tween = null;
-  frame.hidden = true;
   viewBox.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
   current = null;
 });
@@ -400,7 +392,6 @@ async function showCard(key) {
 async function hideCard(key) {
   showScene(key);
   goTo(SCENES[key].start || SCENES[key].intro, true);
-  frame.hidden = true; // no photo frame on arriving, even on a photo's view (clicking the view brings it back)
   setModel(modelMode);
   slate.classList.remove("instant", "show");
   await wait(SLATE_OUT);
@@ -512,7 +503,6 @@ function sceneEvent(e) {
   if (e.look) {
     const p = new THREE.Vector3(...e.look).project(camera);
     if (Math.abs(p.x) > 0.7 || Math.abs(p.y) > 0.7 || p.z > 1) {
-      frame.hidden = true;
       current = null;
       viewBox.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
       tween = {
@@ -523,18 +513,16 @@ function sceneEvent(e) {
       };
     }
   }
-  // glide to one of the scene's views, without its photo frame (Old Entrance moves up to the door)
+  // glide to one of the scene's views (Old Entrance moves up to the door)
   if (e.view && SCENES[active].views[e.view]) {
     stopIntro();
     if (mode === "photo") setModel(modelMode);
     goTo(e.view, false, 2400);
-    frame.hidden = true;
   }
   // glide to a camera pose of the scene's own: { fly: { pos, target } } (the studio moves from one thing to the next)
   if (e.fly) {
     stopIntro();
     if (mode === "photo") setModel(modelMode);
-    frame.hidden = true;
     current = null;
     viewBox.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
     controls.enableDamping = false; // drop any leftover spin from a drag
@@ -577,7 +565,6 @@ async function goodbye() {
   ending = crossing = true; // no clicks or doors while it plays
   closeScan();
   document.body.classList.add("ending"); // the panels fade out
-  frame.hidden = true;
   current = null;
   viewBox.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
 
@@ -632,6 +619,7 @@ async function comeBack() {
   });
   setModel("lowpoly");
   goTo(def.ending.back || def.start || def.intro, true);
+  if (def.ending.hint) hint.textContent = def.ending.hint; // the poem is over: nothing left to click
   document.body.classList.remove("ending");
   slate.classList.remove("show");
   await wait(SLATE_OUT);

@@ -278,11 +278,6 @@ body.dark #hint {
   color: var(--paper);
 }
 
-body.dark #frame {
-  border-color: var(--paper);
-  box-shadow: 0 0 0 100vmax rgb(12 12 20 / 0.5);
-}
-
 /* ---------- the pointer over the scene (#cursor, moved by the script) ---------- */
 
 /* a mouse over the scene: its own pointer gives way to the ring (phones and tablets keep neither) */
@@ -402,25 +397,12 @@ body.dark #cursor.hot {
   }
 }
 
-/* ---------- photo frame ---------- */
+/* ---------- the real photo (Photo mode) ---------- */
 
-#frame {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  border: 1px solid var(--ink);
-  /* dims everything outside the photo's crop */
-  box-shadow: 0 0 0 100vmax rgb(246 238 233 / 0.55);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-#frame[hidden],
 #photo[hidden] {
   display: none;
 }
 
-#frame-label,
 #photo-label {
   position: absolute;
   top: -1px;

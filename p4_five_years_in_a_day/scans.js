@@ -9,7 +9,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
    dragged to look around and scrolled to zoom. The scan is a mesh
    (.glb) or a Gaussian splat (.ply, .spz, .splat, .ksplat, .sog,
    drawn by Spark, which is only loaded when a splat is first opened);
-   `turn` is an optional quaternion [x, y, z, w] that sets it upright.
+   `turn` is an optional quaternion [x, y, z, w] that sets it upright;
+   `trim` and `zoom` (optional) set how many stray splats its box leaves
+   out and how much closer than its round bounds the camera comes. The
+   3D view is a ScanView, which the sketchbook's scan pages use too.
    A splat comes in every time it is opened, over a dark ground, as in
    the splat video it was modelled on: first a thin haze of glinting
    points, all over at once; then from the middle outward it fills in,
@@ -31,69 +34,11 @@ const viewerNote = document.querySelector("#viewer-note");
 const viewerStatus = document.querySelector("#viewer-status");
 
 const loader = new GLTFLoader();
-const cache = new Map(); // src -> promise of the loaded scene
 
-// ---------- the pop-up's own little 3D view ----------
-
-const renderer = new THREE.WebGLRenderer({ canvas: viewerCanvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-const stage = new THREE.Scene();
-stage.add(new THREE.HemisphereLight("#ffffff", "#8d8a82", 2.4));
-const key = new THREE.DirectionalLight("#ffffff", 1.6);
-key.position.set(2, 3, 4);
-stage.add(key);
-const camera = new THREE.PerspectiveCamera(35, 1, 0.001, 100);
-const controls = new OrbitControls(camera, viewerCanvas);
-controls.enableDamping = true;
-controls.enablePan = false;
-controls.autoRotate = true;
-controls.autoRotateSpeed = 3; // one turn every 20 s, whatever the frame rate
-let shown = null; // the model on the stage
-
-function sizeViewer() {
-  const { width, height } = viewerCanvas.getBoundingClientRect();
-  renderer.setSize(width, height, false);
-  camera.aspect = width / height || 1;
-  camera.updateProjectionMatrix();
-}
-
-// centre the model on the origin and back the camera off until it fits
-function frameModel(model) {
-  // a splat has no geometry three.js can measure: it brings its own box (see loadSplat)
-  const box = model.userData.box ? model.userData.box.clone().translate(model.position) : new THREE.Box3().setFromObject(model);
-  const size = box.getSize(new THREE.Vector3());
-  const centre = box.getCenter(new THREE.Vector3());
-  model.position.sub(centre);
-  const radius = size.length() / 2;
-  const dist = radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.1;
-  camera.position.set(0, radius * 0.35, dist);
-  camera.near = dist / 100;
-  camera.far = dist * 10;
-  camera.updateProjectionMatrix();
-  controls.target.set(0, 0, 0);
-  controls.minDistance = radius * 1.2;
-  controls.maxDistance = dist * 3;
-  controls.update();
-}
+// ---------- a little 3D view of scans: the pop-up has one, and so does a page of the sketchbook ----------
 
 const SPLAT = /\.(ply|spz|splat|ksplat|sog)$/i;
-
-function load(scan) {
-  const { src } = scan;
-  if (!cache.has(src)) {
-    cache.set(
-      src,
-      SPLAT.test(src)
-        ? loadSplat(scan)
-        : new Promise((done, fail) =>
-            loader.load(src, (gltf) => done(gltf.scene), (e) => {
-              if (e.total) viewerStatus.textContent = `Loading ${Math.round((100 * e.loaded) / e.total)}%`;
-            }, fail),
-          ),
-    );
-  }
-  return cache.get(src);
-}
+export const isSplat = (src) => SPLAT.test(src);
 
 // a Gaussian splat coming in: `points` seconds of a glinting haze, then `fill` seconds for it to fill
 // in from the middle outward, blurred (`blur` times its splats' size); each part then takes `sharpen`
@@ -103,10 +48,11 @@ const SWEEP = { points: 1.0, fill: 1.6, sharpen: 0.8, blur: 2.5, push: 1.35, dot
 SWEEP.secs = SWEEP.points + SWEEP.fill + SWEEP.sharpen + 0.2; // all there by then
 const glsl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
-// the splat's own shader step for coming in: `t` is the seconds since it began (large = all there).
-// `mid` is its middle and `right`, `up` the card's plane, in its own coordinates; `reach` is how far
-// from the middle (in that plane) the splats go
-function sweepModifier(dyno, t, mid, right, up, reach) {
+// the splat's own shader step: it keeps only the splats in its box (`half` its half-size, `mid` its
+// middle, `right`, `up`, `fwd` its axes, all in the splat's own coordinates), and comes in: `t` is the
+// seconds since it began (large = all there); `reach` is how far from the middle the splats go
+// across the face it shows the camera
+function sweepModifier(dyno, t, { mid, right, up, fwd, half, reach }) {
   const S = SWEEP;
   const vec3 = (v) => `vec3(${v.map(glsl).join(", ")})`;
   return dyno.dynoBlock({ gsplat: dyno.Gsplat }, { gsplat: dyno.Gsplat }, ({ gsplat }) => {
@@ -119,13 +65,15 @@ function sweepModifier(dyno, t, mid, right, up, reach) {
         return `
           ${o} = ${g};
           float tt = ${inputs.t};
+          vec3 rel = ${o}.center - ${vec3(mid)};
+          vec2 flat2 = vec2(dot(rel, ${vec3(right)}), dot(rel, ${vec3(up)}));
+          bool kept = all(lessThanEqual(abs(vec3(flat2, dot(rel, ${vec3(fwd)}))), ${vec3(half)}));
           if (tt < ${glsl(S.secs)} && isGsplatActive(${o}.flags)) {
             float id = float(${o}.index);
             float rnd = fract(sin(id * 12.9898) * 43758.5453);
             float rnd2 = fract(sin(id * 78.233) * 24634.6345);
             // how far out from the middle, 0 to 1, a little ragged
-            vec3 rel = ${o}.center - ${vec3(mid)};
-            float r = clamp(length(vec2(dot(rel, ${vec3(right)}), dot(rel, ${vec3(up)}))) / ${glsl(reach)}, 0.0, 1.0);
+            float r = clamp(length(flat2) / ${glsl(reach)}, 0.0, 1.0);
             r = clamp(r + (rnd2 - 0.5) * 0.14, 0.0, 1.0);
             // the haze: every point fades in at a moment of its own, all over at once
             float shown = clamp((tt / ${glsl(S.points)} - rnd * 0.75) / 0.25, 0.0, 1.0);
@@ -144,6 +92,7 @@ function sweepModifier(dyno, t, mid, right, up, reach) {
             vec3 point = min(${o}.scales, vec3(${glsl(S.dot)}));
             ${o}.scales = mix(point, mix(${o}.scales * ${glsl(S.blur)}, ${o}.scales, sharp), filled);
           }
+          if (!kept) ${o}.rgba.a = 0.0; // a stray splat floating away from it
         `.split("\n");
       },
     });
@@ -151,110 +100,210 @@ function sweepModifier(dyno, t, mid, right, up, reach) {
   });
 }
 
-// a Gaussian splat: turned upright and centred in a group of its own, which carries its box
-let spark = null; // Spark's renderer on the pop-up's stage, once a splat has been opened
-async function loadSplat({ src, turn }) {
-  const { SparkRenderer, SplatMesh, dyno } = await import("@sparkjsdev/spark");
-  if (!spark) {
-    spark = new SparkRenderer({ renderer });
-    stage.add(spark);
+// a splat's box leaves out the odd stray splat floating away from it: the last `trim` of them along each
+// axis (TRIM unless the scan says), and those farther out than KEEP times the box are not drawn
+const TRIM = 0.002;
+const KEEP = 1.15;
+
+export class ScanView {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.stage = new THREE.Scene();
+    this.stage.add(new THREE.HemisphereLight("#ffffff", "#8d8a82", 2.4));
+    const key = new THREE.DirectionalLight("#ffffff", 1.6);
+    key.position.set(2, 3, 4);
+    this.stage.add(key);
+    this.camera = new THREE.PerspectiveCamera(35, 1, 0.001, 100);
+    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.enableDamping = true;
+    this.controls.enablePan = false;
+    this.controls.autoRotate = true;
+    this.controls.autoRotateSpeed = 3; // one turn every 20 s, whatever the frame rate
+    // a drag or a zoom takes over the camera from the splat coming in
+    this.controls.addEventListener("start", () => this.coming && (this.coming.push = false));
+    this.cache = new Map(); // src -> promise of the loaded model
+    this.spark = null; // Spark's renderer on the stage, once a splat has been loaded
+    this.shown = null; // the model on the stage
+    this.coming = null; // the splat coming in (see reveal())
+    this.run = null; // the latest show(), so an older one that loads late is dropped
+    this.last = 0;
   }
-  const splat = new SplatMesh({ url: src });
-  await splat.initialized;
-  if (turn) splat.quaternion.set(...turn);
-  // its box once turned, from the centres of the splats that can be seen (not the faint haze around it)
-  const box = new THREE.Box3();
-  const p = new THREE.Vector3();
-  // the card's plane in its own coordinates: "right" and "up" once it is turned upright
-  const back = splat.quaternion.clone().invert();
-  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(back);
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(back);
-  const seen = [];
-  splat.forEachSplat((i, centre, scales, q, opacity) => {
-    if (opacity <= 0.2) return;
-    seen.push(centre.clone());
-    box.expandByPoint(p.copy(centre).applyQuaternion(splat.quaternion));
-  });
-  const mid = box.getCenter(new THREE.Vector3()).applyQuaternion(back);
-  let reach = 1e-6;
-  for (const c of seen) {
-    c.sub(mid);
-    reach = Math.max(reach, Math.hypot(c.dot(right), c.dot(up)));
+
+  size() {
+    // its layout size: a sheet of the sketchbook lies a little askew, which a bounding box would count
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height || 1;
+    this.camera.updateProjectionMatrix();
   }
-  const t = dyno.dynoFloat(99);
-  splat.objectModifier = sweepModifier(dyno, t, mid.toArray(), right.toArray(), up.toArray(), reach);
-  splat.updateGenerator();
-  const centre = box.getCenter(new THREE.Vector3());
-  splat.position.sub(centre);
-  const g = new THREE.Group();
-  g.add(splat);
-  g.userData.box = box.translate(centre.negate());
-  g.userData.sweep = { splat, t };
-  return g;
+
+  // centre the model on the origin and back the camera off until it fits, and then some: `zoom` brings
+  // it closer (a scan that is wide and flat fits from nearer than its round bounds would say)
+  frame(model, zoom = 1) {
+    const { camera, controls } = this;
+    // a splat has no geometry three.js can measure: it brings its own box (see loadSplat)
+    const box = model.userData.box ? model.userData.box.clone().translate(model.position) : new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const centre = box.getCenter(new THREE.Vector3());
+    model.position.sub(centre);
+    const radius = size.length() / 2;
+    const dist = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.1 * zoom;
+    camera.position.set(0, radius * 0.35, dist);
+    camera.near = dist / 100;
+    camera.far = dist * 10;
+    camera.updateProjectionMatrix();
+    controls.target.set(0, 0, 0);
+    controls.minDistance = Math.min(radius * 1.2, dist * 0.6);
+    controls.maxDistance = dist * 3;
+    controls.update();
+  }
+
+  // the model of a scan, loaded once; `progress(percent)` hears how a mesh is getting on
+  load(scan, progress) {
+    const { src } = scan;
+    if (!this.cache.has(src)) {
+      this.cache.set(
+        src,
+        isSplat(src)
+          ? this.loadSplat(scan)
+          : new Promise((done, fail) =>
+              loader.load(src, (gltf) => done(gltf.scene), (e) => e.total && progress?.(Math.round((100 * e.loaded) / e.total)), fail),
+            ),
+      );
+    }
+    return this.cache.get(src);
+  }
+
+  // a Gaussian splat: turned upright and centred in a group of its own, which carries its box
+  async loadSplat({ src, turn, trim = TRIM }) {
+    const { SparkRenderer, SplatMesh, dyno } = await import("@sparkjsdev/spark");
+    if (!this.spark) {
+      this.spark = new SparkRenderer({ renderer: this.renderer });
+      this.stage.add(this.spark);
+    }
+    const splat = new SplatMesh({ url: src });
+    await splat.initialized;
+    if (turn) splat.quaternion.set(...turn);
+    // where the splats that can be seen are once it is turned (not the faint haze around it)
+    const seen = [];
+    splat.forEachSplat((i, centre, scales, q, opacity) => {
+      if (opacity > 0.2) seen.push(centre.clone().applyQuaternion(splat.quaternion));
+    });
+    const box = new THREE.Box3();
+    for (const k of [0, 1, 2]) {
+      const v = seen.map((c) => c.getComponent(k)).sort((a, b) => a - b);
+      const n = Math.floor(v.length * trim);
+      box.min.setComponent(k, v[n]);
+      box.max.setComponent(k, v[v.length - 1 - n]);
+    }
+    // its middle, and how far the splats go from it across the face it shows the camera (x and y,
+    // once turned); the shader wants them in the splat's own coordinates
+    const mid = box.getCenter(new THREE.Vector3());
+    let reach = 1e-6;
+    for (const c of seen) if (box.containsPoint(c)) reach = Math.max(reach, Math.hypot(c.x - mid.x, c.y - mid.y));
+    const back = splat.quaternion.clone().invert();
+    const own = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(back).toArray();
+    const half = box.getSize(new THREE.Vector3()).multiplyScalar(KEEP / 2).toArray();
+    const t = dyno.dynoFloat(99);
+    const at = { mid: mid.clone().applyQuaternion(back).toArray(), right: own(1, 0, 0), up: own(0, 1, 0), fwd: own(0, 0, 1), half, reach };
+    splat.objectModifier = sweepModifier(dyno, t, at);
+    splat.updateGenerator();
+    splat.position.sub(mid);
+    const g = new THREE.Group();
+    g.add(splat);
+    g.userData.box = box.translate(mid.negate());
+    g.userData.sweep = { splat, t };
+    return g;
+  }
+
+  // put a scan on the stage (and take off what was there); resolves true once it is there, or false
+  // if another show() or a clear() came first. A splat comes in (see reveal())
+  async show(scan, progress) {
+    const run = {};
+    this.clear();
+    this.run = run;
+    const model = await this.load(scan, progress);
+    if (this.run !== run) return false;
+    this.shown = model;
+    model.position.set(0, 0, 0);
+    this.stage.add(model);
+    this.frame(model, scan.zoom);
+    if (model.userData.sweep) this.reveal(model);
+    return true;
+  }
+
+  clear() {
+    this.run = null;
+    this.coming = null;
+    this.controls.autoRotate = true;
+    if (this.shown) this.stage.remove(this.shown);
+    this.shown = null;
+  }
+
+  // the splat coming in (see SWEEP): when it began, and how far the camera is to end up
+  reveal(model) {
+    const { camera, controls } = this;
+    this.coming = { ...model.userData.sweep, start: performance.now(), dist: camera.position.distanceTo(controls.target), push: true };
+    this.coming.t.value = 0;
+    this.coming.splat.updateVersion();
+    controls.autoRotate = false; // face on while it comes in; it starts turning once it is all there
+  }
+
+  stepReveal(now) {
+    const { coming, camera, controls } = this;
+    if (!coming) return;
+    const s = (now - coming.start) / 1000;
+    const end = SWEEP.secs;
+    coming.t.value = s < end ? s : 99;
+    coming.splat.updateVersion();
+    if (coming.push) {
+      const k = Math.min(s / end, 1);
+      const ease = 1 - (1 - k) ** 3;
+      const off = camera.position.clone().sub(controls.target);
+      off.setLength(coming.dist * (SWEEP.push + (1 - SWEEP.push) * ease));
+      camera.position.copy(controls.target).add(off);
+    }
+    if (coming.t.value === 99) {
+      this.coming = null;
+      controls.autoRotate = true;
+    }
+  }
+
+  // one frame; `on` false just keeps the clock
+  render(now, on = true) {
+    const dt = Math.min((now - this.last) / 1000, 0.1);
+    this.last = now;
+    if (!on) return;
+    this.stepReveal(now);
+    this.controls.update(dt);
+    this.renderer.render(this.stage, this.camera);
+  }
 }
 
-// the splat in the pop-up coming in (see SWEEP): when it began, and how far the camera is to end up
-let coming = null;
-function reveal(model) {
-  coming = { ...model.userData.sweep, start: performance.now(), dist: camera.position.distanceTo(controls.target), push: true };
-  coming.t.value = 0;
-  coming.splat.updateVersion();
-  controls.autoRotate = false; // face on while it comes in; it starts turning once it is all there
-}
-controls.addEventListener("start", () => coming && (coming.push = false)); // a drag or a zoom takes over the camera
-function stepReveal(now) {
-  if (!coming) return;
-  const s = (now - coming.start) / 1000;
-  const end = SWEEP.secs;
-  coming.t.value = s < end ? s : 99;
-  coming.splat.updateVersion();
-  if (coming.push) {
-    const k = Math.min(s / end, 1);
-    const ease = 1 - (1 - k) ** 3;
-    const off = camera.position.clone().sub(controls.target);
-    off.setLength(coming.dist * (SWEEP.push + (1 - SWEEP.push) * ease));
-    camera.position.copy(controls.target).add(off);
-  }
-  if (coming.t.value === 99) {
-    coming = null;
-    controls.autoRotate = true;
-  }
-}
+const view = new ScanView(viewerCanvas); // the pop-up's
 
-let opening = null;
 let openScanData = null; // the scan in the pop-up, for its onClose
 
 export async function openScan(scan) {
-  const run = {};
-  opening = run;
   openScanData = scan;
   viewerTitle.textContent = scan.title;
   viewerNote.textContent = scan.note || "";
   viewerStatus.textContent = "Loading…";
-  viewerBox.classList.toggle("night", SPLAT.test(scan.src)); // splats come in over a dark ground
-  coming = null;
-  controls.autoRotate = true;
+  viewerBox.classList.toggle("night", isSplat(scan.src)); // splats come in over a dark ground
   viewer.hidden = false;
-  sizeViewer();
-  if (shown) stage.remove(shown);
-  shown = null;
+  view.size();
   try {
-    const model = await load(scan);
-    if (opening !== run) return;
-    shown = model;
-    shown.position.set(0, 0, 0);
-    stage.add(shown);
-    frameModel(shown);
-    if (shown.userData.sweep) reveal(shown);
-    viewerStatus.textContent = "";
+    if (await view.show(scan, (pct) => (viewerStatus.textContent = `Loading ${pct}%`))) viewerStatus.textContent = "";
   } catch {
-    if (opening === run) viewerStatus.textContent = "Couldn't load this scan.";
+    if (openScanData === scan) viewerStatus.textContent = "Couldn't load this scan.";
   }
 }
 
 export function closeScan() {
   const was = isOpen() ? openScanData : null;
-  opening = null;
+  view.run = null; // one still loading is not put on the stage
   openScanData = null;
   viewer.hidden = true;
   was?.onClose?.(); // the scene can follow up once the pop-up is gone
@@ -270,7 +319,7 @@ viewer.addEventListener("click", (e) => {
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && isOpen()) closeScan();
 });
-window.addEventListener("resize", () => isOpen() && sizeViewer());
+window.addEventListener("resize", () => isOpen() && view.size());
 
 // ---------- markers and picking in the main scene ----------
 
@@ -383,12 +432,6 @@ function nearestDot(scene, cam, x, y, r) {
   return best ? clickable(best.userData.markerOf) : null;
 }
 
-let last = 0;
 export function renderViewer(now) {
-  const dt = Math.min((now - last) / 1000, 0.1);
-  last = now;
-  if (!isOpen()) return;
-  stepReveal(now);
-  controls.update(dt);
-  renderer.render(stage, camera);
+  view.render(now, isOpen());
 }

@@ -1016,7 +1016,10 @@ const SEE = {
   // from the courtyard's south end, along the glass: "CCA" and the whole name, to the right of the poem panel
   // (face on, "CCA" would be at the left, behind the panel); clear of the timber building, risen by then
   name: { pos: [8, 6, -25], target: [-11, 4.6, -0.6] },
-  gate: { pos: [-3, 3.6, -4], target: [3.9, 1.2, -26] },
+  // from the name the camera turns right round to the gate: slowly, its gaze running along the glass
+  // where the name was (the other way round it would stare into the plaza's blank wall), rising a little
+  // on the way (see turnPlan in the page's script)
+  gate: { pos: [-3, 3.6, -4], target: [3.9, 1.2, -26], dur: 5500, turn: { lift: 2, spin: -1 } },
 };
 const NAME = { fade: 2000, gateAfter: 2600 }; // ms the name takes to fade; ms from its line to the gate's dot
 

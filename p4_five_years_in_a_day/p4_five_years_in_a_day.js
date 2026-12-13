@@ -123,12 +123,44 @@ function goTo(name, instant = false, dur) {
 function updateTween(now) {
   if (!tween) return;
   const t = Math.min((now - tween.start) / (tween.dur || 1200), 1);
-  const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  camera.position.lerpVectors(tween.from.pos, tween.to.pos, e);
-  controls.target.lerpVectors(tween.from.target, tween.to.target, e);
+  const e = tween.turn ? (1 - Math.cos(Math.PI * t)) / 2 : t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  if (tween.turn) turnStep(tween, e, t === 1);
+  else {
+    camera.position.lerpVectors(tween.from.pos, tween.to.pos, e);
+    controls.target.lerpVectors(tween.from.target, tween.to.target, e);
+  }
   camera.fov = THREE.MathUtils.lerp(tween.from.fov, tween.to.fov, e);
   camera.updateProjectionMatrix();
   if (t === 1) tween = null;
+}
+
+// A camera move that turns right round (a fly with `turn`): sliding the point it looks at across
+// from one target to the other would whip the camera round as that point passed close by, so
+// it turns instead, at an even pace, from the way it faced to the way it is to face (yaw by
+// `turn.spin`'s way round, +1 or -1, else the short way; pitch and distance blended), on a
+// soft sine ease, while it rises `turn.lift` m through the middle of the move, like a crane
+const facing = (pos, target) => {
+  const d = target.clone().sub(pos);
+  return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)), dist: d.length() };
+};
+function turnPlan(from, to, { lift = 0, spin = 0 } = {}) {
+  const a = facing(from.pos, from.target);
+  const b = facing(to.pos, to.target);
+  let yaw = b.yaw - a.yaw;
+  yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); // the short way round
+  if (spin && Math.sign(yaw) !== Math.sign(spin)) yaw += 2 * Math.PI * Math.sign(spin);
+  return { a, b, yaw, lift };
+}
+function turnStep({ from, to, turn }, e, done) {
+  const { a, b } = turn;
+  camera.position.lerpVectors(from.pos, to.pos, e);
+  camera.position.y += turn.lift * Math.sin(Math.PI * e);
+  const yaw = a.yaw + turn.yaw * e;
+  const pitch = THREE.MathUtils.lerp(a.pitch, b.pitch, e);
+  const dist = THREE.MathUtils.lerp(a.dist, b.dist, e);
+  const flat = Math.cos(pitch) * dist;
+  controls.target.set(camera.position.x + Math.sin(yaw) * flat, camera.position.y + Math.sin(pitch) * dist, camera.position.z + Math.cos(yaw) * flat);
+  if (done) controls.target.copy(to.target); // lands exactly
 }
 
 // ---------- display: photo, low-poly or wireframe ----------
@@ -550,7 +582,8 @@ function sceneEvent(e) {
     if (mode === "photo") setModel(modelMode);
     goTo(e.view, false, 2400);
   }
-  // glide to a camera pose of the scene's own: { fly: { pos, target } } (the studio moves from one thing to the next)
+  // glide to a camera pose of the scene's own: { fly: { pos, target } } (the studio moves from one thing to the
+  // next); it can say how long (`dur`, ms) and turn right round rather than glide (`turn`, see turnPlan)
   if (e.fly) {
     stopIntro();
     if (mode === "photo") setModel(modelMode);
@@ -561,10 +594,11 @@ function sceneEvent(e) {
     controls.enableDamping = true;
     tween = {
       start: performance.now(),
-      dur: 2400,
+      dur: e.fly.dur || 2400,
       from: { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov },
       to: { pos: new THREE.Vector3(...e.fly.pos), target: new THREE.Vector3(...e.fly.target), fov: camera.fov },
     };
+    if (e.fly.turn) tween.turn = turnPlan(tween.from, tween.to, e.fly.turn);
   }
   // on to another scene, by way of its title card (moving in toward a point first, if it names one)
   if (e.to && e.toward) goInto(e.to, new THREE.Vector3(...e.toward));

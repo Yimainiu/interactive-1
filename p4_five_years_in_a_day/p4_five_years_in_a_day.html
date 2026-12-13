@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>[Tong] Five Years in a Day</title>
     <link rel="stylesheet" href="p4_five_years_in_a_day.css" />
-    <!-- three.js comes from a CDN, so there is nothing to install -->
+    <!-- three.js (0.180.0, with the few addons used) and Spark (2.4.0) are kept in vendor/, so the page
+         runs with no network (it was shown offline, in an exhibition); there is nothing to install -->
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-          "@sparkjsdev/spark": "https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"
+          "three": "./vendor/three/build/three.module.js",
+          "three/addons/": "./vendor/three/examples/jsm/",
+          "@sparkjsdev/spark": "./vendor/spark/spark.module.js"
         }
       }
     </script>
@@ -76,7 +77,7 @@
     </div>
 
     <header id="info">
-      <a id="home" href="../index.html">Home</a>
+      <a id="home" href="https://yimainiu.github.io/interactive-1/index.html">Home</a>
       <h1>Five Years in a Day</h1>
       <!-- the poem, filling in line by line as you go (poem.js); filled in by the script -->
       <div id="poem" aria-live="polite"></div>

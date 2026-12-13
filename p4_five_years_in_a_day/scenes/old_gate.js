@@ -230,7 +230,8 @@ function buildBuilding() {
   box(scene, 0.04, 0.06, 0.004, "#2f5fb3", 1.8, y0 + 0.55, 0.101); // wheelchair sign
   const reader = new THREE.Group();
   reader.userData.scan = {
-    src: "models/access_card.glb",
+    src: "models/access_card.ply", // a Gaussian splat of the card
+    turn: [0.9694, 0.0689, -0.1054, -0.2109], // stood upright, its face (the photo) toward the camera
     title: "Student ID card",
     note: "3D scan of the card you tap on this reader to get in.",
     // card seen: "Hello, CCA.", and the dot goes back to the door

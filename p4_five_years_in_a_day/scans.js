@@ -4,9 +4,12 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 /* ------------------------------------------------------------------
    3D scans: any object in a scene with userData.scan = { src, title,
-   note } gets a pulsing marker and can be clicked. A click opens a
-   pop-up that loads the scan (a .glb file) and spins it slowly; it
-   can still be dragged to look around and scrolled to zoom.
+   note, turn } gets a pulsing marker and can be clicked. A click opens a
+   pop-up that loads the scan and spins it slowly; it can still be
+   dragged to look around and scrolled to zoom. The scan is a mesh
+   (.glb) or a Gaussian splat (.ply, .spz, .splat, .ksplat, .sog,
+   drawn by Spark, which is only loaded when a splat is first opened);
+   `turn` is an optional quaternion [x, y, z, w] that sets it upright.
    Objects with userData.marker = true (things a scene handles itself,
    through userData.action) get the same marker; the scene can hide it
    with obj.userData.dot.visible. The marker sits above the object, or at
@@ -49,7 +52,8 @@ function sizeViewer() {
 
 // centre the model on the origin and back the camera off until it fits
 function frameModel(model) {
-  const box = new THREE.Box3().setFromObject(model);
+  // a splat has no geometry three.js can measure: it brings its own box (see loadSplat)
+  const box = model.userData.box ? model.userData.box.clone().translate(model.position) : new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   const centre = box.getCenter(new THREE.Vector3());
   model.position.sub(centre);
@@ -65,18 +69,48 @@ function frameModel(model) {
   controls.update();
 }
 
-function load(src) {
+const SPLAT = /\.(ply|spz|splat|ksplat|sog)$/i;
+
+function load(scan) {
+  const { src } = scan;
   if (!cache.has(src)) {
     cache.set(
       src,
-      new Promise((done, fail) =>
-        loader.load(src, (gltf) => done(gltf.scene), (e) => {
-          if (e.total) viewerStatus.textContent = `Loading ${Math.round((100 * e.loaded) / e.total)}%`;
-        }, fail),
-      ),
+      SPLAT.test(src)
+        ? loadSplat(scan)
+        : new Promise((done, fail) =>
+            loader.load(src, (gltf) => done(gltf.scene), (e) => {
+              if (e.total) viewerStatus.textContent = `Loading ${Math.round((100 * e.loaded) / e.total)}%`;
+            }, fail),
+          ),
     );
   }
   return cache.get(src);
+}
+
+// a Gaussian splat: turned upright and centred in a group of its own, which carries its box
+let spark = null; // Spark's renderer on the pop-up's stage, once a splat has been opened
+async function loadSplat({ src, turn }) {
+  const { SparkRenderer, SplatMesh } = await import("@sparkjsdev/spark");
+  if (!spark) {
+    spark = new SparkRenderer({ renderer });
+    stage.add(spark);
+  }
+  const splat = new SplatMesh({ url: src });
+  await splat.initialized;
+  if (turn) splat.quaternion.set(...turn);
+  // its box once turned, from the centres of the splats that can be seen (not the faint haze around it)
+  const box = new THREE.Box3();
+  const p = new THREE.Vector3();
+  splat.forEachSplat((i, centre, scales, q, opacity) => {
+    if (opacity > 0.2) box.expandByPoint(p.copy(centre).applyQuaternion(splat.quaternion));
+  });
+  const centre = box.getCenter(new THREE.Vector3());
+  splat.position.sub(centre);
+  const g = new THREE.Group();
+  g.add(splat);
+  g.userData.box = box.translate(centre.negate());
+  return g;
 }
 
 let opening = null;
@@ -94,7 +128,7 @@ export async function openScan(scan) {
   if (shown) stage.remove(shown);
   shown = null;
   try {
-    const model = await load(scan.src);
+    const model = await load(scan);
     if (opening !== run) return;
     shown = model;
     shown.position.set(0, 0, 0);

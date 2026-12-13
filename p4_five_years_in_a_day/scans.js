@@ -10,10 +10,12 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
    (.glb) or a Gaussian splat (.ply, .spz, .splat, .ksplat, .sog,
    drawn by Spark, which is only loaded when a splat is first opened);
    `turn` is an optional quaternion [x, y, z, w] that sets it upright.
-   A splat comes in every time it is opened, over a dark ground: first
-   a haze of small glinting points, low ones first; then a coral line
-   sweeps up it and the points grow into the scan behind it, while the
-   camera eases in, face on; then it starts turning (see reveal() and SWEEP).
+   A splat comes in every time it is opened, over a dark ground, as in
+   the splat video it was modelled on: first a thin haze of glinting
+   points, all over at once; then from the middle outward it fills in,
+   blurred at first, with a fringe of blue-violet glints at its edge;
+   then the detail comes, the middle first. The camera eases in, face
+   on; then it starts turning (see reveal() and SWEEP).
    Objects with userData.marker = true (things a scene handles itself,
    through userData.action) get the same marker; the scene can hide it
    with obj.userData.dot.visible. The marker sits above the object, or at
@@ -93,14 +95,18 @@ function load(scan) {
   return cache.get(src);
 }
 
-// a Gaussian splat coming in: s seconds of glinting points, then s seconds of the line sweeping
-// up; the camera eases in from `push` times its distance meanwhile; DOT is a point's size (m)
-const SWEEP = { points: 1.2, sweep: 2.0, push: 1.35, dot: 0.00035, coral: [0.878, 0.541, 0.416] };
+// a Gaussian splat coming in: `points` seconds of a glinting haze, then `fill` seconds for it to fill
+// in from the middle outward, blurred (`blur` times its splats' size); each part then takes `sharpen`
+// seconds to come into focus. The camera eases in from `push` times its distance meanwhile;
+// `dot` is a point's size (m), `fringe` the colour of the glints at the filling edge
+const SWEEP = { points: 1.0, fill: 1.6, sharpen: 0.8, blur: 2.5, push: 1.35, dot: 0.00035, fringe: [0.5, 0.45, 1.0] };
+SWEEP.secs = SWEEP.points + SWEEP.fill + SWEEP.sharpen + 0.2; // all there by then
 const glsl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
-// the splat's own shader step for coming in: `t` is the seconds since it began (large = all there);
-// `up` and `h0`, `span` give each splat's height in its own coordinates, 0 at the bottom to 1 at the top
-function sweepModifier(dyno, t, up, h0, span) {
+// the splat's own shader step for coming in: `t` is the seconds since it began (large = all there).
+// `mid` is its middle and `right`, `up` the card's plane, in its own coordinates; `reach` is how far
+// from the middle (in that plane) the splats go
+function sweepModifier(dyno, t, mid, right, up, reach) {
   const S = SWEEP;
   const vec3 = (v) => `vec3(${v.map(glsl).join(", ")})`;
   return dyno.dynoBlock({ gsplat: dyno.Gsplat }, { gsplat: dyno.Gsplat }, ({ gsplat }) => {
@@ -113,23 +119,30 @@ function sweepModifier(dyno, t, up, h0, span) {
         return `
           ${o} = ${g};
           float tt = ${inputs.t};
-          if (tt < ${glsl(S.points + S.sweep + 0.5)} && isGsplatActive(${o}.flags)) {
+          if (tt < ${glsl(S.secs)} && isGsplatActive(${o}.flags)) {
             float id = float(${o}.index);
             float rnd = fract(sin(id * 12.9898) * 43758.5453);
             float rnd2 = fract(sin(id * 78.233) * 24634.6345);
-            float h = clamp((dot(${o}.center, ${vec3(up)}) - ${glsl(h0)}) / ${glsl(span)}, 0.0, 1.0);
-            // the points come in, low ones first, each at a moment of its own
-            float shown = clamp((tt / ${glsl(S.points)} - (h * 0.55 + rnd * 0.45) * 0.8) / 0.2, 0.0, 1.0);
-            // the line sweeping up, a little ragged; behind it the points grow into the scan
-            float front = (tt - ${glsl(S.points)}) / ${glsl(S.sweep)} * 1.25 - 0.1;
-            float d = front - (h + (rnd2 - 0.5) * 0.08);
-            float grown = smoothstep(0.0, 0.12, d);
-            float glow = smoothstep(-0.02, 0.03, d) * (1.0 - smoothstep(0.03, 0.14, d));
+            // how far out from the middle, 0 to 1, a little ragged
+            vec3 rel = ${o}.center - ${vec3(mid)};
+            float r = clamp(length(vec2(dot(rel, ${vec3(right)}), dot(rel, ${vec3(up)}))) / ${glsl(reach)}, 0.0, 1.0);
+            r = clamp(r + (rnd2 - 0.5) * 0.14, 0.0, 1.0);
+            // the haze: every point fades in at a moment of its own, all over at once
+            float shown = clamp((tt / ${glsl(S.points)} - rnd * 0.75) / 0.25, 0.0, 1.0);
+            // the filling reaches this splat at tf; age is how long since
+            float age = tt - (${glsl(S.points)} + r * ${glsl(S.fill)});
+            float filled = smoothstep(0.0, 0.15, age);
+            float sharp = smoothstep(0.15, ${glsl(0.15 + S.sharpen)}, age);
+            float fringe = smoothstep(-0.25, -0.05, age) * (1.0 - filled);
             vec3 base = ${o}.rgba.rgb;
+            float a0 = ${o}.rgba.a;
             vec3 glint = mix(base, vec3(1.0), 0.45) * (0.7 + 0.5 * sin(tt * 9.0 + rnd * 40.0));
-            ${o}.rgba.rgb = mix(mix(glint, base, grown), ${vec3(S.coral)} * 1.6, glow);
-            ${o}.rgba.a = mix(min(1.0, ${o}.rgba.a * 1.4 + 0.2) * shown, ${o}.rgba.a, max(grown, glow));
-            ${o}.scales = mix(min(${o}.scales, vec3(${glsl(S.dot)})), ${o}.scales, grown);
+            glint = mix(glint, ${vec3(S.fringe)} * 1.5, fringe);
+            ${o}.rgba.rgb = mix(glint, base, filled);
+            float hazeA = min(1.0, a0 * 1.4 + 0.2) * max(shown, fringe);
+            ${o}.rgba.a = mix(hazeA, mix(a0 * 0.6, a0, sharp), filled);
+            vec3 point = min(${o}.scales, vec3(${glsl(S.dot)}));
+            ${o}.scales = mix(point, mix(${o}.scales * ${glsl(S.blur)}, ${o}.scales, sharp), filled);
           }
         `.split("\n");
       },
@@ -152,18 +165,24 @@ async function loadSplat({ src, turn }) {
   // its box once turned, from the centres of the splats that can be seen (not the faint haze around it)
   const box = new THREE.Box3();
   const p = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(splat.quaternion.clone().invert()); // "up" in its own coordinates
-  let low = Infinity;
-  let high = -Infinity;
+  // the card's plane in its own coordinates: "right" and "up" once it is turned upright
+  const back = splat.quaternion.clone().invert();
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(back);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(back);
+  const seen = [];
   splat.forEachSplat((i, centre, scales, q, opacity) => {
     if (opacity <= 0.2) return;
+    seen.push(centre.clone());
     box.expandByPoint(p.copy(centre).applyQuaternion(splat.quaternion));
-    const h = centre.dot(up);
-    low = Math.min(low, h);
-    high = Math.max(high, h);
   });
+  const mid = box.getCenter(new THREE.Vector3()).applyQuaternion(back);
+  let reach = 1e-6;
+  for (const c of seen) {
+    c.sub(mid);
+    reach = Math.max(reach, Math.hypot(c.dot(right), c.dot(up)));
+  }
   const t = dyno.dynoFloat(99);
-  splat.objectModifier = sweepModifier(dyno, t, up.toArray(), low, Math.max(high - low, 1e-6));
+  splat.objectModifier = sweepModifier(dyno, t, mid.toArray(), right.toArray(), up.toArray(), reach);
   splat.updateGenerator();
   const centre = box.getCenter(new THREE.Vector3());
   splat.position.sub(centre);
@@ -186,8 +205,8 @@ controls.addEventListener("start", () => coming && (coming.push = false)); // a 
 function stepReveal(now) {
   if (!coming) return;
   const s = (now - coming.start) / 1000;
-  const end = SWEEP.points + SWEEP.sweep;
-  coming.t.value = s < end + 0.3 ? s : 99;
+  const end = SWEEP.secs;
+  coming.t.value = s < end ? s : 99;
   coming.splat.updateVersion();
   if (coming.push) {
     const k = Math.min(s / end, 1);

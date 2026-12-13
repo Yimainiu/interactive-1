@@ -10,6 +10,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
    (.glb) or a Gaussian splat (.ply, .spz, .splat, .ksplat, .sog,
    drawn by Spark, which is only loaded when a splat is first opened);
    `turn` is an optional quaternion [x, y, z, w] that sets it upright.
+   A splat comes in every time it is opened, over a dark ground: first
+   a haze of small glinting points, low ones first; then a coral line
+   sweeps up it and the points grow into the scan behind it, while the
+   camera eases in, face on; then it starts turning (see reveal() and SWEEP).
    Objects with userData.marker = true (things a scene handles itself,
    through userData.action) get the same marker; the scene can hide it
    with obj.userData.dot.visible. The marker sits above the object, or at
@@ -18,6 +22,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 ------------------------------------------------------------------- */
 
 const viewer = document.querySelector("#viewer");
+const viewerBox = document.querySelector(".viewer-box");
 const viewerCanvas = document.querySelector("#viewer-canvas");
 const viewerTitle = document.querySelector("#viewer-title");
 const viewerNote = document.querySelector("#viewer-note");
@@ -88,10 +93,55 @@ function load(scan) {
   return cache.get(src);
 }
 
+// a Gaussian splat coming in: s seconds of glinting points, then s seconds of the line sweeping
+// up; the camera eases in from `push` times its distance meanwhile; DOT is a point's size (m)
+const SWEEP = { points: 1.2, sweep: 2.0, push: 1.35, dot: 0.00035, coral: [0.878, 0.541, 0.416] };
+const glsl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
+
+// the splat's own shader step for coming in: `t` is the seconds since it began (large = all there);
+// `up` and `h0`, `span` give each splat's height in its own coordinates, 0 at the bottom to 1 at the top
+function sweepModifier(dyno, t, up, h0, span) {
+  const S = SWEEP;
+  const vec3 = (v) => `vec3(${v.map(glsl).join(", ")})`;
+  return dyno.dynoBlock({ gsplat: dyno.Gsplat }, { gsplat: dyno.Gsplat }, ({ gsplat }) => {
+    const step = new dyno.Dyno({
+      inTypes: { gsplat: dyno.Gsplat, t: "float" },
+      outTypes: { gsplat: dyno.Gsplat },
+      globals: () => [dyno.defineGsplat],
+      statements: ({ inputs, outputs }) => {
+        const [g, o] = [inputs.gsplat, outputs.gsplat];
+        return `
+          ${o} = ${g};
+          float tt = ${inputs.t};
+          if (tt < ${glsl(S.points + S.sweep + 0.5)} && isGsplatActive(${o}.flags)) {
+            float id = float(${o}.index);
+            float rnd = fract(sin(id * 12.9898) * 43758.5453);
+            float rnd2 = fract(sin(id * 78.233) * 24634.6345);
+            float h = clamp((dot(${o}.center, ${vec3(up)}) - ${glsl(h0)}) / ${glsl(span)}, 0.0, 1.0);
+            // the points come in, low ones first, each at a moment of its own
+            float shown = clamp((tt / ${glsl(S.points)} - (h * 0.55 + rnd * 0.45) * 0.8) / 0.2, 0.0, 1.0);
+            // the line sweeping up, a little ragged; behind it the points grow into the scan
+            float front = (tt - ${glsl(S.points)}) / ${glsl(S.sweep)} * 1.25 - 0.1;
+            float d = front - (h + (rnd2 - 0.5) * 0.08);
+            float grown = smoothstep(0.0, 0.12, d);
+            float glow = smoothstep(-0.02, 0.03, d) * (1.0 - smoothstep(0.03, 0.14, d));
+            vec3 base = ${o}.rgba.rgb;
+            vec3 glint = mix(base, vec3(1.0), 0.45) * (0.7 + 0.5 * sin(tt * 9.0 + rnd * 40.0));
+            ${o}.rgba.rgb = mix(mix(glint, base, grown), ${vec3(S.coral)} * 1.6, glow);
+            ${o}.rgba.a = mix(min(1.0, ${o}.rgba.a * 1.4 + 0.2) * shown, ${o}.rgba.a, max(grown, glow));
+            ${o}.scales = mix(min(${o}.scales, vec3(${glsl(S.dot)})), ${o}.scales, grown);
+          }
+        `.split("\n");
+      },
+    });
+    return { gsplat: step.apply({ gsplat, t }).gsplat };
+  });
+}
+
 // a Gaussian splat: turned upright and centred in a group of its own, which carries its box
 let spark = null; // Spark's renderer on the pop-up's stage, once a splat has been opened
 async function loadSplat({ src, turn }) {
-  const { SparkRenderer, SplatMesh } = await import("@sparkjsdev/spark");
+  const { SparkRenderer, SplatMesh, dyno } = await import("@sparkjsdev/spark");
   if (!spark) {
     spark = new SparkRenderer({ renderer });
     stage.add(spark);
@@ -102,15 +152,54 @@ async function loadSplat({ src, turn }) {
   // its box once turned, from the centres of the splats that can be seen (not the faint haze around it)
   const box = new THREE.Box3();
   const p = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(splat.quaternion.clone().invert()); // "up" in its own coordinates
+  let low = Infinity;
+  let high = -Infinity;
   splat.forEachSplat((i, centre, scales, q, opacity) => {
-    if (opacity > 0.2) box.expandByPoint(p.copy(centre).applyQuaternion(splat.quaternion));
+    if (opacity <= 0.2) return;
+    box.expandByPoint(p.copy(centre).applyQuaternion(splat.quaternion));
+    const h = centre.dot(up);
+    low = Math.min(low, h);
+    high = Math.max(high, h);
   });
+  const t = dyno.dynoFloat(99);
+  splat.objectModifier = sweepModifier(dyno, t, up.toArray(), low, Math.max(high - low, 1e-6));
+  splat.updateGenerator();
   const centre = box.getCenter(new THREE.Vector3());
   splat.position.sub(centre);
   const g = new THREE.Group();
   g.add(splat);
   g.userData.box = box.translate(centre.negate());
+  g.userData.sweep = { splat, t };
   return g;
+}
+
+// the splat in the pop-up coming in (see SWEEP): when it began, and how far the camera is to end up
+let coming = null;
+function reveal(model) {
+  coming = { ...model.userData.sweep, start: performance.now(), dist: camera.position.distanceTo(controls.target), push: true };
+  coming.t.value = 0;
+  coming.splat.updateVersion();
+  controls.autoRotate = false; // face on while it comes in; it starts turning once it is all there
+}
+controls.addEventListener("start", () => coming && (coming.push = false)); // a drag or a zoom takes over the camera
+function stepReveal(now) {
+  if (!coming) return;
+  const s = (now - coming.start) / 1000;
+  const end = SWEEP.points + SWEEP.sweep;
+  coming.t.value = s < end + 0.3 ? s : 99;
+  coming.splat.updateVersion();
+  if (coming.push) {
+    const k = Math.min(s / end, 1);
+    const ease = 1 - (1 - k) ** 3;
+    const off = camera.position.clone().sub(controls.target);
+    off.setLength(coming.dist * (SWEEP.push + (1 - SWEEP.push) * ease));
+    camera.position.copy(controls.target).add(off);
+  }
+  if (coming.t.value === 99) {
+    coming = null;
+    controls.autoRotate = true;
+  }
 }
 
 let opening = null;
@@ -123,6 +212,9 @@ export async function openScan(scan) {
   viewerTitle.textContent = scan.title;
   viewerNote.textContent = scan.note || "";
   viewerStatus.textContent = "Loading…";
+  viewerBox.classList.toggle("night", SPLAT.test(scan.src)); // splats come in over a dark ground
+  coming = null;
+  controls.autoRotate = true;
   viewer.hidden = false;
   sizeViewer();
   if (shown) stage.remove(shown);
@@ -134,6 +226,7 @@ export async function openScan(scan) {
     shown.position.set(0, 0, 0);
     stage.add(shown);
     frameModel(shown);
+    if (shown.userData.sweep) reveal(shown);
     viewerStatus.textContent = "";
   } catch {
     if (opening === run) viewerStatus.textContent = "Couldn't load this scan.";
@@ -276,6 +369,7 @@ export function renderViewer(now) {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
   if (!isOpen()) return;
+  stepReveal(now);
   controls.update(dt);
   renderer.render(stage, camera);
 }

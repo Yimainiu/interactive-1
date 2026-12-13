@@ -502,6 +502,15 @@ body.dark #cursor.hot {
   pointer-events: none;
 }
 
+/* a Gaussian splat comes in as glinting points over a dark ground (see scans.js) */
+.viewer-box.night #viewer-canvas {
+  background: #11131a;
+}
+
+.viewer-box.night #viewer-status {
+  color: var(--paper);
+}
+
 .viewer-text {
   padding: 0.9rem 1rem 1rem;
   border-top: 1px solid var(--ink);

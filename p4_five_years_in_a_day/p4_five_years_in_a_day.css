@@ -678,6 +678,115 @@ body.dark #cursor.hot {
   opacity: 0.65;
 }
 
+/* ---------- the whole poem on one page (the controls' "Read the whole poem") ---------- */
+
+#whole-poem {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(36 18 12 / 0.72);
+  animation: whole-poem-in 0.4s ease;
+}
+
+#whole-poem[hidden] {
+  display: none;
+}
+
+@keyframes whole-poem-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* a printed page: the title over the middle, the stanzas below it */
+.whole-poem-page {
+  position: relative;
+  box-sizing: border-box;
+  width: min(38rem, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2.8rem 3.4rem 3rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(36 18 12 / 0.25), 0 10px 30px rgb(36 18 12 / 0.35);
+}
+
+.whole-poem-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+#whole-poem-title {
+  margin: 0;
+  font-size: 2.1rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.whole-poem-sub {
+  margin: 0.5rem 0 2.2rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  text-align: center;
+  opacity: 0.65;
+}
+
+.whole-stanza + .whole-stanza {
+  margin-top: 1.8rem;
+}
+
+/* "I. Old Entrance", and under it the hour and stage, as in the panel */
+.whole-stanza-head {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.whole-stanza-stage {
+  margin: 0.15rem 0 0.8rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+}
+
+.whole-verse {
+  margin: 0 0 0.55rem;
+  font-family: "Didot", "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+.whole-verse-time {
+  margin-right: 0.6em;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+/* "Goodbye, CCA." */
+.whole-closing {
+  margin-top: 2rem;
+  font-style: italic;
+  text-align: center;
+}
+
 /* ---------- scene title card ---------- */
 
 #slate {

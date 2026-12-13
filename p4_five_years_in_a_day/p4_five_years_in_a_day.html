@@ -53,6 +53,16 @@
       </div>
     </div>
 
+    <!-- the whole poem on one page, opened from the controls; filled in by the script from poem.js -->
+    <div id="whole-poem" hidden>
+      <article class="whole-poem-page" role="dialog" aria-labelledby="whole-poem-title">
+        <button class="whole-poem-close" aria-label="Close">×</button>
+        <h2 id="whole-poem-title"></h2>
+        <p class="whole-poem-sub">An Interactive Poem</p>
+        <div class="whole-poem-body"></div>
+      </article>
+    </div>
+
     <!-- the plain white screen between scenes, and the goodbye card at the end -->
     <!-- the page loads on it, and it fades away onto scene 1 -->
     <div id="slate" class="instant" aria-live="polite">
@@ -75,6 +85,10 @@
     <nav id="controls" class="folded">
       <!-- folds the panel away to a small tab, and back; it starts folded -->
       <button id="controls-toggle" aria-expanded="false" aria-controls="controls">Show controls</button>
+      <h3>Poem</h3>
+      <div class="buttons">
+        <button id="poem-open" aria-haspopup="dialog">Read the whole poem</button>
+      </div>
       <h3>Scene</h3>
       <div id="scenes" class="buttons">
         <button data-scene="gate">1 · Old Entrance</button>

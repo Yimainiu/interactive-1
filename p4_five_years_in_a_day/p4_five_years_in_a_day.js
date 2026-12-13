@@ -479,6 +479,37 @@ function addVerse(key, id, time, text, closing = false) {
   poemBox.scrollTo({ top: poemBox.scrollHeight, behavior: "smooth" }); // the newest line in sight
 }
 
+// The whole poem on one page, opened from the controls ("Read the whole poem"): every stanza
+// and line from poem.js with its time, and the goodbye, however far you have come
+const wholePoem = document.querySelector("#whole-poem");
+const wholeBody = wholePoem.querySelector(".whole-poem-body");
+function fillWholePoem() {
+  if (wholeBody.childElementCount) return;
+  wholePoem.querySelector("#whole-poem-title").textContent = POEM.title;
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  for (const key of ORDER) {
+    const s = POEM[key];
+    const stanza = el("section", "whole-stanza", "");
+    stanza.append(el("h3", "whole-stanza-head", `${s.number} ${s.place}`), el("p", "whole-stanza-stage", s.stage));
+    for (const v of Object.values(s.lines)) {
+      const line = el("p", "whole-verse", "");
+      line.append(el("span", "whole-verse-time", v.time), v.text);
+      stanza.append(line);
+    }
+    wholeBody.append(stanza);
+  }
+  wholeBody.append(el("p", "whole-verse whole-closing", POEM.main.goodbye));
+}
+function showWholePoem(on) {
+  if (on) fillWholePoem();
+  wholePoem.hidden = !on;
+  if (on) wholePoem.querySelector(".whole-poem-page").scrollTop = 0;
+}
+document.querySelector("#poem-open").addEventListener("click", () => showWholePoem(true));
+wholePoem.querySelector(".whole-poem-close").addEventListener("click", () => showWholePoem(false));
+wholePoem.addEventListener("click", (e) => e.target === wholePoem && showWholePoem(false)); // the dim backdrop
+window.addEventListener("keydown", (e) => e.key === "Escape" && !wholePoem.hidden && showWholePoem(false));
+
 // lines wait their turn, so each stays up long enough to be read before the next one replaces it
 const VERSE_GAP = 3800; // ms
 const verseQueue = [];

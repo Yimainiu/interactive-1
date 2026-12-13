@@ -1013,7 +1013,9 @@ const SPOTS = {
 const GATE_DOT = [(GATE.x0 + GATE.x1) / 2, 1.5, COURT.z0 + 0.3];
 // where the camera goes to watch the name fade, and then to see the gate
 const SEE = {
-  name: { pos: [9, 3.4, 1], target: [-11.2, 4.4, -6] }, // the whole name to the right of the poem panel
+  // from the courtyard's south end, along the glass: "CCA" and the whole name, to the right of the poem panel
+  // (face on, "CCA" would be at the left, behind the panel); clear of the timber building, risen by then
+  name: { pos: [8, 6, -25], target: [-11, 4.6, -0.6] },
   gate: { pos: [-3, 3.6, -4], target: [3.9, 1.2, -26] },
 };
 const NAME = { fade: 2000, gateAfter: 2600 }; // ms the name takes to fade; ms from its line to the gate's dot

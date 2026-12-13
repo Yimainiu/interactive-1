@@ -765,7 +765,7 @@ renderer.setAnimationLoop((now) => {
   if (event === "leave") goodbye();
   else if (event && !crossing) sceneEvent(event);
   stepVerses(now);
-  pulseMarkers(built[active], now);
+  pulseMarkers(built[active], now, camera, canvas);
   lookUnder();
   controls.enabled = !isOpen() && !ending;
   // a scene's ambient sound, while it's on screen (and its layer, if it names one, is shown)

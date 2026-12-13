@@ -168,29 +168,73 @@ export function addMarkers(scene) {
   });
 }
 
-export function pulseMarkers(scene, now) {
-  const s = 0.34 * (1 + 0.18 * Math.sin(now / 280));
-  for (const m of scene.userData.markers || []) m.scale.set(s, s, s);
+// how big a dot is: 0.34 m across, but never smaller on screen than DOT.minPx (far away it would
+// shrink to a few pixels and be hard to hit); a click or the pointer within DOT.snapPx of a lit dot
+// counts as on it (see nearestDot)
+const DOT = { size: 0.34, minPx: 30, snapPx: 28 };
+const toDot = new THREE.Vector3();
+const facing = new THREE.Vector3();
+
+export function pulseMarkers(scene, now, cam, canvas) {
+  const pulse = 1 + 0.18 * Math.sin(now / 280);
+  // metres per screen pixel at one metre in front of the camera
+  const perPx = (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) / cam.zoom / Math.max(1, canvas.clientHeight);
+  cam.getWorldDirection(facing);
+  for (const m of scene.userData.markers || []) {
+    const depth = Math.max(toDot.subVectors(m.position, cam.position).dot(facing), 0.01);
+    const s = Math.max(DOT.size, DOT.minPx * perPx * depth) * pulse;
+    m.scale.set(s, s, s);
+  }
 }
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
-// what can be clicked under a screen point: { scan } or { action }, or null
+// what a clicked object (or a dot's object) does: { scan } or { action }, with the object; or null
+function clickable(obj) {
+  for (let o = obj; o; o = o.parent) {
+    if (o.userData.scan) return { scan: o.userData.scan, obj: o };
+    if (o.userData.action) return { action: o.userData.action, obj: o };
+  }
+  return null;
+}
+
+// what can be clicked under a screen point: { scan } or { action }, or null. What the pointer is
+// right on comes first; failing that, a lit dot close by on screen (the dots far away are small)
 export function pick(scene, cam, clientX, clientY, canvas) {
   const r = canvas.getBoundingClientRect();
   pointer.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(pointer, cam);
   for (const hit of raycaster.intersectObjects(scene.children, true)) {
     if (!hit.object.visible) continue;
-    for (let o = hit.object.userData.markerOf || hit.object; o; o = o.parent) {
-      if (o.userData.scan) return { scan: o.userData.scan, obj: o };
-      if (o.userData.action) return { action: o.userData.action, obj: o };
-    }
+    const found = clickable(hit.object.userData.markerOf || hit.object);
+    // something whose own dot is out (the main gate's walker, once clicked) gives way to a lit dot beside it
+    if (found && found.obj.userData.dot?.visible === false) return nearestDot(scene, cam, clientX - r.left, clientY - r.top, r) || found;
+    if (found) return found;
     // the first visible thing hit is not clickable: something is in front of it
-    if (!hit.object.isSprite) return null;
+    if (!hit.object.isSprite) break;
   }
-  return null;
+  return nearestDot(scene, cam, clientX - r.left, clientY - r.top, r);
+}
+
+// the lit dot nearest to a point on screen, if it is within DOT.snapPx (the dots are drawn over
+// everything, so one behind something still counts)
+const visible = (o) => !o || (o.visible && visible(o.parent));
+const onScreen = new THREE.Vector3();
+function nearestDot(scene, cam, x, y, r) {
+  let best = null;
+  let bestD = DOT.snapPx;
+  for (const m of scene.userData.markers || []) {
+    if (!m.visible || !visible(m.userData.markerOf)) continue;
+    onScreen.copy(m.position).project(cam);
+    if (onScreen.z < -1 || onScreen.z > 1) continue; // behind the camera
+    const d = Math.hypot(((onScreen.x + 1) / 2) * r.width - x, ((1 - onScreen.y) / 2) * r.height - y);
+    if (d <= bestD) {
+      bestD = d;
+      best = m;
+    }
+  }
+  return best ? clickable(best.userData.markerOf) : null;
 }
 
 let last = 0;

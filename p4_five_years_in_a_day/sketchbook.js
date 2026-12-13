@@ -30,10 +30,10 @@ const SETS = {
       // a scan's page: { model, title, date } and, as in scans.js, `turn` (a quaternion [x, y, z, w]
       // that sets it the way it faces the camera), `trim` (how many stray splats its box leaves out)
       // and `zoom` (how much closer the camera comes than its round bounds would say)
-      { model: "models/pen.spz", zoom: 0.8, title: "Pen", date: "3D scan" },
       { src: "photos/pinup_pens.jpg", title: "Pens, from a word for water", date: "Pin-up" },
-      { model: "models/coffee_machine.spz", turn: [0, -0.3827, 0, 0.9239], zoom: 0.85, title: "Coffee machine", date: "3D scan" }, // turned 45°: the front and a side
+      { model: "models/pen.spz", zoom: 0.8, title: "Pen", date: "3D scan" },
       { src: "photos/pinup_espresso.jpg", title: "Espresso machines", date: "Pin-up" },
+      { model: "models/coffee_machine.spz", turn: [0, -0.3827, 0, 0.9239], zoom: 0.85, title: "Coffee machine", date: "3D scan" }, // turned 45°: the front and a side
       { model: "models/desk.spz", trim: 0.005, zoom: 0.8, title: "Desk", date: "3D scan" },
     ],
   },

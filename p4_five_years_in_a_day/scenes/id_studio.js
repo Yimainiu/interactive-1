@@ -33,7 +33,7 @@ import {
 
    The scene opens at dusk, with one glowing dot, on the whiteboard:
    its photos come up, and once they are put down the stanza opens
-   ("In the cold, silent studio..."). Then three things on the benches can be set
+   ("In the cold studio, we were ravens..."). Then three things on the benches can be set
    going (the sketches, the monitor, the 3D printer); each one takes
    the evening further into night. Once it is dark the pendant lamp
    can be switched on: it is long past midnight, and the scene hands

@@ -33,7 +33,7 @@ export const POEM = {
     place: "ID Studio",
     // no opening line on entering: the stanza starts at the whiteboard
     lines: {
-      ravens: { time: "6:30 pm", text: "In the cold, silent studio, we were ravens deep in the night." }, // the whiteboard photos put down
+      ravens: { time: "6:30 pm", text: "In the cold studio, we were ravens. The night had just begun." }, // the whiteboard photos put down
       sketches: { time: "6:50 pm", text: "We drew one more sketch. Then another." },
       printer: { time: "9:15 pm", text: "The printer hummed through a long job. We waited." },
       monitor: { time: "11:40 pm", text: "We rebuilt the model, again." },
@@ -47,14 +47,11 @@ export const POEM = {
     place: "Main Gate",
     // no opening line on entering: the stanza starts at the walker's glowing dot
     lines: {
-      dove: {
-        time: "6:05 am",
-        text: "Morning came. The ravens had scattered into the light; soon I would follow, no longer a raven of midnight, but a dove in the first white of dawn.",
-      }, // the walker's glowing dot
-      letgo: { time: "6:10 am", text: "I let it go. The scars would heal." }, // the first dot on the paving
+      dove: { time: "6:05 am", text: "Morning came. The ravens had scattered. In the first light, I was a dove." }, // the walker's glowing dot
+      letgo: { time: "6:10 am", text: "The scars would heal." }, // the first dot on the paving
       rising: { time: "6:15 am", text: "Behind me, something new was already rising." }, // the timber building comes up
       marks: { time: "6:25 am", text: "The marks I left would fade, a little more each year." }, // the school's name fades away
-      leave: { time: "6:30 am", text: "The sun had risen; it was time to leave." }, // at the gate
+      leave: { time: "6:30 am", text: "The sun was up. It was time to go." }, // at the gate
     },
     goodbye: "Goodbye, CCA.", // the last card, and the poem's last line
   },

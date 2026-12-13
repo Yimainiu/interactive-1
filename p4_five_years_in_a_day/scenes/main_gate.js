@@ -981,13 +981,13 @@ function stir(now) {
    THE POEM'S LAST STANZA
    One glowing dot at a time leads the walker through it:
    1. over the walker's head: "Morning came…", the raven become a dove
-   2. on the paving a few steps ahead: "I let it go…", and the walker
+   2. on the paving a few steps ahead: "The scars would heal.", and the walker
       goes there (this is how you learn the paving can be clicked)
    3. in front of where the timber building stands: the walker goes
       there, the building rises out of the ground, "Behind me…"
    4. under the school's name on the CCA glass: the camera turns to it,
       the walker goes there, the name fades away, "The marks I left…"
-   5. at the gate: the walker goes out, "The sun had risen…", and the
+   5. at the gate: the walker goes out, "The sun was up…", and the
       courtyard falls away (the ending)
    Walking anywhere else on the paving still works, but only the dots
    move the stanza on. The hour goes by the order the lines come in,

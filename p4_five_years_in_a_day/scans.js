@@ -13,7 +13,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
    A splat comes in every time it is opened, over a dark ground, as in
    the splat video it was modelled on: first a thin haze of glinting
    points, all over at once; then from the middle outward it fills in,
-   blurred at first, with a fringe of blue-violet glints at its edge;
+   blurred at first, with a fringe of coral glints at its edge;
    then the detail comes, the middle first. The camera eases in, face
    on; then it starts turning (see reveal() and SWEEP).
    Objects with userData.marker = true (things a scene handles itself,
@@ -99,7 +99,7 @@ function load(scan) {
 // in from the middle outward, blurred (`blur` times its splats' size); each part then takes `sharpen`
 // seconds to come into focus. The camera eases in from `push` times its distance meanwhile;
 // `dot` is a point's size (m), `fringe` the colour of the glints at the filling edge
-const SWEEP = { points: 1.0, fill: 1.6, sharpen: 0.8, blur: 2.5, push: 1.35, dot: 0.00035, fringe: [0.5, 0.45, 1.0] };
+const SWEEP = { points: 1.0, fill: 1.6, sharpen: 0.8, blur: 2.5, push: 1.35, dot: 0.00035, fringe: [0.878, 0.541, 0.416] }; // the fringe: coral, like the dots
 SWEEP.secs = SWEEP.points + SWEEP.fill + SWEEP.sharpen + 0.2; // all there by then
 const glsl = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
